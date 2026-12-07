@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港立體地圖 · HK3D</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position:absolute;inset:0}nav,aside,#msg{position:absolute;display:flex;gap:6px;padding:6px;border-radius:18px;background:#fffef8ee;box-shadow:0 4px 24px #002e4533;align-items:center}nav,aside{top:max(16px,env(safe-area-inset-top))}nav{left:16px;padding-left:15px}aside{right:14px;flex-direction:column}button,select{border:none;border-radius:13px;color:inherit;font:bold 16px system-ui;background:#e6f1ed;height:44px;cursor:pointer;min-width:44px}select{padding:0 9px;background:#145563;color:white}button{font-size:23px}button:active{background:#a9d7ce}small{display:block;font:10px system-ui;letter-spacing:2px}#msg{bottom:55px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 16px}#msg[hidden]{display:none}.maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset-bottom)} 
+</style><div id="map"></div>
+<nav><b>香港立體地圖<small>HK 3D · 0.1</small></b><select aria-label="前往地區" id="place"><option>中環</option><option>尖沙咀</option><option>西九龍</option><option>灣仔</option><option>啟德</option><option>沙田</option><option>荃灣</option><option>元朗</option><option>機場</option><option>全香港</option></select></nav>
+<aside><button id="north" aria-label="指北">↑</button><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="home" aria-label="返回中環">⌂</button></aside>
+<div id="msg" role="status">載入香港地圖中…</div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+const places=[[114.159,22.284,15.3,164],[114.172,22.296,15,12],[114.161,22.304,15,38],[114.173,22.28,15,175],[114.204,22.319,15,40],[114.189,22.383,15,20],[114.115,22.37,15,30],[114.03,22.444,15,15],[113.931,22.31,13,65],[114.15,22.36,9.4,0]]
+function view(i){let [x,y,zoom,bearing]=places[i];return {center:[x,y],zoom,bearing,pitch:i===9?30:58}}
+const h=['max',1,['to-number',['get','render_height'],9]],msg=document.querySelector('#msg')
+try{
+const map=new maplibregl.Map({container:'map',...view(0),maxBounds:[[113.65,22.06],[114.65,22.65]],maxPitch:75,maxZoom:19,style:{version:8,light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
+hk:{type:'raster',tiles:['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://api.portal.hkmapservice.gov.hk/disclaimer">© Map information from Lands Department</a>'},
+city:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}},
+layers:[{id:'sea',type:'background',paint:{'background-color':'#b5e1ed'}},{id:'land',type:'raster',source:'hk',paint:{'raster-saturation':0.18,'raster-brightness-max':0.97}},{id:'towers',type:'fill-extrusion',source:'city','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['step',h,'#edbc91',15,'#fae4c3',45,'#f9f4df',90,'#c3e0df',170,'#85b8cd'],'fill-extrusion-height':h,'fill-extrusion-base':['to-number',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}}]}})
+const place=document.querySelector('#place')
+function go(i){place.selectedIndex=i;map.flyTo({...view(i),duration:1850})}
+place.onchange=()=>go(place.selectedIndex)
+home.onclick=()=>go(0);plus.onclick=()=>map.zoomIn();minus.onclick=()=>map.zoomOut();north.onclick=()=>map.resetNorth()
+map.on('rotate',()=>north.style.transform='rotate('+(-map.getBearing())+'deg)')
+map.on('error',e=>{console.warn(e.error);msg.hidden=false;msg.textContent='部分圖層未能載入，點此重試';msg.onclick=()=>location.reload()})
+map.on('idle',()=>{if(map.queryRenderedFeatures({layers:['land']}).length||map.isSourceLoaded('hk'))msg.hidden=true})
+map.once('load',()=>{msg.hidden=true})
+}catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
+</script></html>
