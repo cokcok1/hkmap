@@ -1,24 +1,34 @@
 <!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港實景 3D</title>
 <style>body{margin:0;background:linear-gradient(155deg,#25455a,#091723);color:white;font:16px/1.65 system-ui}#scene{position:fixed;inset:0}main{position:relative;margin:12vh auto;width:min(85%,420px)}small{letter-spacing:3px;color:#a4dfdc}a{color:#bceae8}button,input,.cta,select{box-sizing:border-box;font:inherit;padding:12px;border:0;border-radius:10px;margin:5px 0}button,.cta{background:#aeefe0;color:#103442;text-decoration:none;cursor:pointer;display:block;text-align:center}input,button{width:100%}details{margin-top:28px}footer{position:fixed;top:10px;left:10px;background:#102839dd;padding:8px;border-radius:10px;font-size:12px}summary{cursor:pointer}</style>
-<div id="scene"></div><main><small>HONG KONG · 3D</small><h1>香港實景地圖</h1><p>查看地政總署的三維地圖，請在官方網站選擇航拍實景模型。</p><a class="cta" href="https://3d.map.gov.hk/">開啟地政總署三維地圖 ↗</a>
-<details><summary>啟德實景測試 · 需要授權</summary><p>本站尚未接通官方實景服務。只供持有地政總署 F2 授權金鑰的人士測試。金鑰只在本頁記憶體使用，重新整理即清除。</p><form><input type=password required autocomplete=off aria-label="F2 API key" placeholder="F2 API key"><button>載入啟德實景</button></form><a href="mailto:3dmap@landsd.gov.hk?subject=3D%20Visualisation%20Map%20F2%20API%20access&body=I%20would%20like%20to%20apply%20for%20F2%203D%20Tiles%20access%20for%20https%3A%2F%2Fcokcok1.github.io%2Fhkmap%2F%20for%20a%20public%203D%20viewer%20and%20possible%20flight%20simulation.%20Please%20advise%20on%20domain%20restrictions%20and%20permitted%20use.">草擬申請電郵</a></details><p role=status></p></main>
-<footer hidden><select aria-label="地點"><option>啟德</option><option>維港</option><option>沙田</option><option>全港</option></select> © 香港特別行政區政府地政總署 <a href="./">離開</a></footer>
+<div id="scene"></div><footer><select aria-label="前往地區"><option>全香港</option><option>港島</option><option>九龍</option><option>新界東</option><option>新界西</option><option>大嶼山</option><option>長洲</option><option>南丫島</option><option>西貢</option><option>坪洲</option></select> <button style="display:inline;width:auto" onclick="document.querySelector('dialog').showModal()">實景 3D</button><div id="status">正在載入全港航拍…</div></footer>
+<dialog style="max-width:min(80vw,390px);background:#17344a;color:white;border:none;border-radius:18px"><button onclick="this.closest('dialog').close()">返回地圖</button><h2>全港三維實景</h2>預設顯示地政總署平面航拍影像。官方三維模型需另行授權。<a class="cta" href="https://3d.map.gov.hk/">開啟官方三維地圖 ↗</a><details><summary>使用已獲授權的 F2 金鑰</summary><form><input type=password required autocomplete=off placeholder="F2 API key"><button>載入全港模型</button></form><p role=status></p></details></dialog>
+<style>footer{top:max(10px,env(safe-area-inset-top));padding:4px 10px}#status{font-size:12px}#scene canvas{touch-action:none}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Widgets/widgets.css">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Cesium.js"></script>
 <script>
-const q=s=>document.querySelector(s),cdn='https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/'
-window.CESIUM_BASE_URL=cdn
-q('form').onsubmit=async e=>{
-e.preventDefault();let key=q('input').value.trim();q('input').value='';q('button').disabled=true;q('[role=status]').textContent='載入官方實景中…'
-let v
+const q=s=>document.querySelector(s),statusBox=q('#status')
 try{
-let css=document.createElement('link');css.rel='stylesheet';css.href=cdn+'Widgets/widgets.css';document.head.append(css)
-if(!window.Cesium)await new Promise((ok,no)=>{let s=document.createElement('script');s.src=cdn+'Cesium.js';s.onload=ok;s.onerror=no;document.head.append(s)})
-let C=Cesium
-let tiles=await C.Cesium3DTileset.fromUrl(new C.Resource({url:'https://data.map.gov.hk/api/3d-data/3dtiles/f2/tileset.json',queryParameters:{key}}),{maximumScreenSpaceError:innerWidth<700?12:6})
-v=new C.Viewer('scene',{baseLayer:false,baseLayerPicker:false,geocoder:false,animation:false,timeline:false,homeButton:false,navigationHelpButton:false,sceneModePicker:false,fullscreenButton:false,infoBox:false,selectionIndicator:false})
-v.scene.globe.show=false;v.scene.primitives.add(tiles)
-function fly(i){let [x,y,z,h,p]=[[114.177,22.326,570,108,-14],[114.16,22.302,750,175,-20],[114.17,22.36,950,35,-24],[114.15,22.35,65000,0,-90]][i];v.camera.flyTo({destination:C.Cartesian3.fromDegrees(x,y,z),orientation:{heading:C.Math.toRadians(h),pitch:C.Math.toRadians(p),roll:0},duration:i===0?0:1.5})}
-q('select').onchange=e=>fly(e.target.selectedIndex);fly(0)
-q('main').hidden=true;q('footer').hidden=false
-tiles.tileFailed.addEventListener(()=>{q('footer').title='部分官方模型未能載入'})
-}catch{if(v)v.destroy();q('[role=status]').textContent='未能載入，請核對 F2 授權及網絡。';q('button').disabled=false}}
+const C=Cesium,v=new C.Viewer('scene',{baseLayer:false,baseLayerPicker:false,geocoder:false,animation:false,timeline:false,homeButton:false,navigationHelpButton:false,sceneModePicker:false,fullscreenButton:false,infoBox:false,selectionIndicator:false})
+v.scene.globe.baseColor=C.Color.fromCssColorString('#284658')
+const rect=C.Rectangle.fromDegrees(113.81,22.13,114.46,22.57)
+const photo=new C.UrlTemplateImageryProvider({url:'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/{z}/{x}/{y}.png',maximumLevel:19,rectangle:C.Rectangle.fromDegrees(113.5,21.85,114.8,22.85),credit:new C.Credit('© 香港特別行政區政府地政總署 · <a href="https://3d.map.gov.hk/">Open3Dhk</a>',true)})
+v.imageryLayers.addImageryProvider(photo)
+statusBox.textContent='地政總署 · 航拍影像（平面）'
+photo.errorEvent.addEventListener(()=>statusBox.textContent='部分航拍影像未能載入')
+let model
+function fly(i,duration=1.6){
+if(!i)return v.camera.flyTo({destination:rect,duration})
+const [x,y]=[[0,0],[114.17,22.275],[114.175,22.319],[114.19,22.39],[114.025,22.443],[113.935,22.255],[114.028,22.207],[114.13,22.205],[114.27,22.383],[114.04,22.286]][i]
+v.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(x,y),1000),{offset:new C.HeadingPitchRange(0,C.Math.toRadians(model?-32:-85),model?3500:5200),duration})}
+fly(0,0);q('select').onchange=e=>fly(e.target.selectedIndex)
+q('form').onsubmit=async e=>{
+e.preventDefault();let key=q('input').value.trim();q('input').value='';let b=q('form button');b.disabled=true;q('[role=status]').textContent='正在連接…'
+try{let tiles=await C.Cesium3DTileset.fromUrl(new C.Resource({url:'https://data.map.gov.hk/api/3d-data/3dtiles/f2/tileset.json',queryParameters:{key}}),{maximumScreenSpaceError:innerWidth<700?12:6})
+if(model)v.scene.primitives.remove(model)
+model=v.scene.primitives.add(tiles);q('dialog').close();statusBox.textContent='正在載入三維模型…'
+tiles.tileVisible.addEventListener(()=>{if(statusBox.textContent==='正在載入三維模型…')statusBox.textContent='地政總署 · 三維實景'})
+tiles.tileFailed.addEventListener(()=>statusBox.textContent='部分三維模型未能載入')
+fly(q('select').selectedIndex);q('[role=status]').textContent=''
+}catch{q('[role=status]').textContent='未能連接，請核對授權及網絡。'}finally{b.disabled=false}}}
+catch{statusBox.textContent='未能啟動，請檢查網絡及 WebGL'}
 </script></html>
