@@ -7,25 +7,29 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 #gps-status{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 64px);left:16px;max-width:calc(100% - 106px);padding:8px 12px;border-radius:10px;background:#fffef8ee}
 #gps-icon{display:block;width:28px;height:28px;border:2px solid white;border-radius:50%;background:#145563;text-align:center;line-height:28px;font-size:17px;box-shadow:0 1px 6px #002e4566}
 
-#layers,:is(#arrivals,#mtr-arrivals){position:absolute;left:max(16px,env(safe-area-inset-left));background:#fffef8f5;border-radius:14px;box-shadow:0 4px 24px #002e4533}
+#layers,:is(#arrivals,#mtr-arrivals,#public-info){position:absolute;left:max(16px,env(safe-area-inset-left));background:#fffef8f5;border-radius:14px;box-shadow:0 4px 24px #002e4533}
 #layers{top:calc(max(16px,env(safe-area-inset-top)) + 63px);padding:9px 13px}
 #layers summary,#layers label{cursor:pointer}
 #layers label{display:block;padding:8px 0}
 #layers input{width:18px;height:18px;vertical-align:middle}
 #station-select{display:block;max-width:175px;font-size:14px}
 #station-select[hidden]{display:none}
-:is(#arrivals,#mtr-arrivals){top:calc(max(16px,env(safe-area-inset-top)) + 107px);width:min(350px,calc(100% - 86px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
-:is(#arrivals,#mtr-arrivals) header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-:is(#arrivals,#mtr-arrivals) h2{margin:0;font-size:19px}
-:is(#arrivals,#mtr-arrivals) h3{margin:10px 0 3px;font-size:15px}
-:is(#arrivals,#mtr-arrivals) ul{padding:0;margin:0;list-style:none}
-:is(#arrivals,#mtr-arrivals) li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #dce9e6}
-:is(#arrivals,#mtr-arrivals) footer{font-size:12px;margin-top:10px}
+:is(#arrivals,#mtr-arrivals,#public-info){top:calc(max(16px,env(safe-area-inset-top)) + 107px);width:min(350px,calc(100% - 86px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
+:is(#arrivals,#mtr-arrivals,#public-info) header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+:is(#arrivals,#mtr-arrivals,#public-info) h2{margin:0;font-size:19px}
+:is(#arrivals,#mtr-arrivals,#public-info) h3{margin:10px 0 3px;font-size:15px}
+:is(#arrivals,#mtr-arrivals,#public-info) ul{padding:0;margin:0;list-style:none}
+:is(#arrivals,#mtr-arrivals,#public-info) li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #dce9e6}
+:is(#arrivals,#mtr-arrivals,#public-info) footer{font-size:12px;margin-top:10px}
 #nearby-station{width:auto;min-height:44px;height:auto;font-size:14px;padding:6px 10px}
 #rail-note{max-width:150px;font-size:12px;margin:0}
 #gps-status{top:calc(max(16px,env(safe-area-inset-top)) + 132px)}
 #mtr-picker{max-width:175px;font-size:14px}
-:is(#arrivals,#mtr-arrivals) header{position:sticky;top:0;background:#fffef8;z-index:1}
+:is(#arrivals,#mtr-arrivals,#public-info) header{position:sticky;top:0;background:#fffef8;z-index:1}
+#layers{max-height:60vh;overflow:auto}
+#public-info img{display:block;width:100%;max-width:320px;height:auto}
+#public-info small,#layers small{letter-spacing:normal}
+#public-info details button{font-size:14px;height:auto;min-height:34px;text-align:left}
 </style><div id="map"></div>
 <nav><b>香港立體地圖<small>HK 3D</small></b><select aria-label="前往地區" id="place"><option>中環</option><option>尖沙咀</option><option>西九龍</option><option>灣仔</option><option>啟德</option><option>沙田</option><option>荃灣</option><option>元朗</option><option>機場</option><option>全香港</option></select></nav>
 <aside><button id="north" aria-label="指北">↑</button><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="home" aria-label="返回中環">⌂</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⌖</button></aside>
@@ -36,6 +40,9 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <p id="rail-note" role="status"></p>
 <label><input type="checkbox" id="mtr-toggle"> 港鐵</label>
 <select id="mtr-picker" aria-label="選擇港鐵車站" hidden></select>
+<label><input type="checkbox" id="show-bus"> 巴士 <small id="bus-status"></small></label>
+<label><input type="checkbox" id="show-camera"> 交通鏡頭 <small id="camera-status"></small></label>
+<label><input type="checkbox" id="show-parking"> 停車場 <small id="parking-status"></small></label>
 </details>
 <section id="arrivals" aria-labelledby="arrival-title" hidden>
 <header><h2 id="arrival-title"></h2><button id="close-arrivals" aria-label="關閉到站資訊">×</button></header>
@@ -43,17 +50,21 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <footer><span id="arrival-time"></span> <a href="https://data.gov.hk/tc-data/dataset/mtr-lrnt_data-light-rail-nexttrain-data" target="_blank" rel="noopener">港鐵到站資料</a></footer>
 </section>
 <section id="mtr-arrivals" aria-label="港鐵到站資訊" hidden><header><h2></h2><button aria-label="關閉港鐵到站資訊">×</button></header><div class="results" aria-live="polite"></div><footer><a href="https://data.gov.hk/en-data/dataset/mtr-data2-nexttrain-data">港鐵到站資料</a></footer></section>
-<div id="version">v0.5</div>
+<section id="public-info" aria-labelledby="public-title" hidden>
+<header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
+<div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
+</section>
+<div id="version">v0.6</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script>
 const places=[[114.159,22.284,15.3,164],[114.172,22.296,15,12],[114.161,22.304,15,38],[114.173,22.28,15,175],[114.204,22.319,15,40],[114.189,22.383,15,20],[114.115,22.37,15,30],[114.03,22.444,15,15],[113.931,22.31,13,65],[114.15,22.36,9.4,0]]
-function view(i){let [x,y,zoom,bearing]=places[i];return {center:[x,y],zoom,bearing,pitch:i===9?30:58}}
+function view(i){let [x,y,zoom,bearing]=places[i];return {center:[x,y],zoom,bearing,pitch:i===9?0:58}}
 const h=['max',1,['to-number',['get','render_height'],9]],msg=document.querySelector('#msg')
 const hkBounds=[[113.65,22.06],[114.65,22.65]]
 try{
-const map=new maplibregl.Map({container:'map',...view(0),maxBounds:hkBounds,maxPitch:75,maxZoom:19,style:{version:8,light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
+const map=new maplibregl.Map({container:'map',...view(9),bounds:[[113.81,22.15],[114.45,22.57]],fitBoundsOptions:{padding:22},maxBounds:hkBounds,maxPitch:75,maxZoom:19,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
 hk:{type:'raster',tiles:['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://api.portal.hkmapservice.gov.hk/disclaimer">© Map information from Lands Department</a>'},
 city:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}},
 layers:[{id:'sea',type:'background',paint:{'background-color':'#b5e1ed'}},{id:'land',type:'raster',source:'hk',paint:{'raster-saturation':0.18,'raster-brightness-max':0.97}},{id:'towers',type:'fill-extrusion',source:'city','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['step',h,'#edbc91',15,'#fae4c3',45,'#f9f4df',90,'#c3e0df',170,'#85b8cd'],'fill-extrusion-height':h,'fill-extrusion-base':['to-number',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}}]}})
@@ -108,7 +119,9 @@ map.once('load',()=>{
   msg.hidden=true
   initLightRail(map)
   initMtr(map)
+  initPublicLayers(map)
+  place.selectedIndex = 9
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js?v=0.5"></script><script src="./mtr.js?v=0.5"></script></html>
+<script src="./light-rail.js?v=0.5"></script><script src="./mtr.js?v=0.5"></script><script src="./public-layers.js?v=0.6"></script></html>
