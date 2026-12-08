@@ -11,27 +11,27 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 #gps-status{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 64px);left:16px;max-width:calc(100% - 106px);padding:8px 12px;border-radius:10px;background:#fffef8ee}
 #gps-icon{display:block;width:28px;height:28px;border:2px solid white;border-radius:50%;background:#145563;text-align:center;line-height:28px;font-size:17px;box-shadow:0 1px 6px #002e4566}
 
-#layers,:is(#arrivals,#mtr-arrivals,#public-info){position:absolute;left:max(16px,env(safe-area-inset-left));background:#fffef8f5;border-radius:14px;box-shadow:0 4px 24px #002e4533}
+#layers,:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info){position:absolute;left:max(16px,env(safe-area-inset-left));background:#fffef8f5;border-radius:14px;box-shadow:0 4px 24px #002e4533}
 #layers{top:calc(max(16px,env(safe-area-inset-top)) + 63px);padding:9px 13px}
 #layers summary,#layers label{cursor:pointer}
 #layers label{display:block;padding:8px 0}
 #layers input{width:18px;height:18px;vertical-align:middle}
 #station-select{display:block;max-width:175px;font-size:14px}
 #station-select[hidden]{display:none}
-:is(#arrivals,#mtr-arrivals,#public-info){top:calc(max(16px,env(safe-area-inset-top)) + 107px);width:min(350px,calc(100% - 86px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
-:is(#arrivals,#mtr-arrivals,#public-info) header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-:is(#arrivals,#mtr-arrivals,#public-info) h2{margin:0;font-size:19px}
-:is(#arrivals,#mtr-arrivals,#public-info) h3{margin:10px 0 3px;font-size:15px}
-:is(#arrivals,#mtr-arrivals,#public-info) ul{padding:0;margin:0;list-style:none}
-:is(#arrivals,#mtr-arrivals,#public-info) li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #dce9e6}
-:is(#arrivals,#mtr-arrivals,#public-info) footer{font-size:12px;margin-top:10px}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info){top:calc(max(16px,env(safe-area-inset-top)) + 107px);width:min(350px,calc(100% - 86px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) h2{margin:0;font-size:19px}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) h3{margin:10px 0 3px;font-size:15px}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) ul{padding:0;margin:0;list-style:none}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #dce9e6}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) footer{font-size:12px;margin-top:10px}
 #nearby-station{width:auto;min-height:44px;height:auto;font-size:14px;padding:6px 10px}
 #rail-note{max-width:150px;font-size:12px;margin:0}
 #gps-status{top:auto;bottom:calc(74px + env(safe-area-inset-bottom));z-index:2;pointer-events:none;box-sizing:border-box}
 #reset-view{font-size:25px}
 .maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100vw - 36px)}
 #mtr-picker{max-width:175px;font-size:14px}
-:is(#arrivals,#mtr-arrivals,#public-info) header{position:sticky;top:0;background:#fffef8;z-index:1}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info) header{position:sticky;top:0;background:#fffef8;z-index:1}
 #layers{max-height:60vh;overflow:auto}
 #public-info img{display:block;width:100%;max-width:320px;height:auto}
 #public-info small,#layers small{letter-spacing:normal}
@@ -46,8 +46,22 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 #compass-needle i{border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #c65351}
 #compass-needle i:last-child{border-bottom:0;border-top:7px solid #9baab0}
 #mtr-picker,#station-select{max-width:175px}
+#place-search{position:absolute;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 62px);left:max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;width:min(345px,calc(100% - 86px));box-sizing:border-box;padding:4px;background:#fffef8;border-radius:14px;box-shadow:0 4px 24px #002e4533}
+#place-search input{min-width:0;width:100%;min-height:38px;border:0;background:transparent;padding:0 8px;font:16px system-ui}
+#place-search button,#traffic-body button,#traffic-open{font-size:14px;min-height:38px;height:auto}
+#search-results{position:absolute;top:100%;left:0;right:0;max-height:40vh;overflow:auto;padding:8px;background:#fffef8;border-radius:12px;box-shadow:0 4px 16px #002e4533}
+#search-results button{display:block;width:100%;margin:4px 0;text-align:left;padding:8px}
+#search-results small,#traffic-body small{letter-spacing:normal;font-size:12px}
+#layers{top:calc(max(16px,env(safe-area-inset-top)) + 117px)}
+:is(#arrivals,#mtr-arrivals,#public-info,#traffic-info){top:calc(max(16px,env(safe-area-inset-top)) + 161px)}
+#traffic-body article+article{border-top:1px solid #dce9e6;margin-top:12px}
 </style><div id="map"></div>
 <nav><b>香港資訊地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
+<form id="place-search" role="search">
+<input id="search-query" type="search" aria-label="搜尋香港地址或地點" placeholder="搜尋地址或大廈" required minlength="2" maxlength="120">
+<button type="submit">搜尋</button><button id="search-clear" type="button" aria-label="清除搜尋">×</button>
+<div id="search-results" aria-live="polite" hidden></div>
+</form>
 <aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button><button id="reset-view" type="button" aria-label="重設至全香港" title="重設至全香港">↻</button></aside>
 <aside class="lower-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⦿</button></aside>
 <details id="layers"><summary>圖層</summary>
@@ -62,7 +76,13 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 <label><input type="checkbox" id="show-parking"> 停車場 <small id="parking-status"></small></label>
 <label><input type="checkbox" id="show-ae"> 急症室 <small id="ae-status"></small></label>
 <label><input type="checkbox" id="show-clinic"> 政府診所 <small id="clinic-status"></small></label>
+<label><input type="checkbox" id="show-traffic"> 交通消息</label>
+<button type="button" id="traffic-open" hidden>查看交通消息</button>
 </details>
+<section id="traffic-info" aria-label="運輸署交通消息" hidden>
+<header><h2>交通消息</h2><button id="traffic-close" type="button" aria-label="關閉交通消息">×</button></header>
+<div id="traffic-body" aria-live="polite"></div>
+<footer><a href="https://www.td.gov.hk/tc/special_news/spnews.htm" target="_blank" rel="noopener">運輸署特別交通消息</a></footer></section>
 <section id="arrivals" aria-labelledby="arrival-title" hidden>
 <header><h2 id="arrival-title"></h2><button id="close-arrivals" aria-label="關閉到站資訊">×</button></header>
 <div id="arrival-body" aria-live="polite"></div>
@@ -73,7 +93,7 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.10</div>
+<div id="version">v0.11</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -164,6 +184,7 @@ map.once('load',()=>{
   initMtr(map)
   initPublicLayers(map)
   initReadability(map,labelBase)
+  initSearchAndTraffic(map)
   place.selectedIndex = 0
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
@@ -172,4 +193,4 @@ map.once('load',()=>{
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA registration failed', error))
 }
-</script></html>
+</script><script src="https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js"></script><script src="./search-traffic.js?v=0.11"></script></html>
