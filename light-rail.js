@@ -14,6 +14,7 @@ function initLightRail(map) {
     clearInterval(timer)
     request?.abort()
     panel.hidden = true
+    map.fire("hkmap:point-cleared",{panel})
   }
 
   async function refresh() {
@@ -79,6 +80,7 @@ function initLightRail(map) {
     get('arrival-time').textContent = ''
     body.textContent = '正在讀取到站時間…'
     panel.hidden = false
+    map.fire("hkmap:point-selected",{panel,point:feature.geometry.coordinates,name:selected.name+"站"})
     get("layers").open = false
     if (fly) map.flyTo({center: feature.geometry.coordinates, zoom: 15, pitch: 36, bearing: 0})
     refresh()
