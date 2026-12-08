@@ -38,7 +38,7 @@ function initReadability(map, labelBase) {
     const style=await response.json()
     map.addSource('hk-labels',{
       type:'vector',tiles:[labelBase+'/tile/{z}/{y}/{x}.pbf'],
-      minzoom:8,maxzoom:19,bounds:style.sources.esri.bounds
+      minzoom:9,maxzoom:15,bounds:style.sources.esri.bounds
     })
     for (const layer of style.layers) {
       if (layer.type!=='symbol' || !/^(StreetCentreLines|SS_Regions|SS_PlaceName)/.test(layer['source-layer'])) continue
