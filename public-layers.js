@@ -61,7 +61,45 @@ function initPublicLayers(map) {
     }
     return [...grouped.values()]
   }
+  const ha = 'https://www.ha.org.hk/opendata/'
+  async function healthcare(kind) {
+    const rows = await fetchData(ha + (kind==='ae'?'facility-hosp.json':'facility-fmc.json'))
+    return rows.filter(row=>kind==='clinic'||row.with_AE_service_tc==='是').map(row=>({
+      id:row.institution_tc,name:row.institution_tc,x:Number(row.longitude),y:Number(row.latitude),
+      address:row.address_tc,cluster:row.cluster_tc
+    }))
+  }
+  function external(label,href) {
+    const link=text('a',label)
+    link.href=href
+    link.target='_blank'
+    link.rel='noopener'
+    return link
+  }
+  function clinic(value) {
+    return [text('p',value.address),text('p',value.cluster),
+      external('醫管局家庭醫學診所預約方式','https://www.ha.org.hk/haho/ho/hacp/IVAS_intro_txt_b5.pdf')]
+  }
+  async function ae(value) {
+    const content=[text('p',value.address)]
+    try {
+      const data=await fetchData(ha+'aed/aedwtdata2-tc.json')
+      const row=data.waitTime.find(item=>item.hospName===value.name)
+      if (row) {
+        content.push(text('h3','急症室估計輪候時間'))
+        const list=document.createElement('ul')
+        for (const [label,median,majority] of [['緊急（第 III 類）',row.t3p50,row.t3p95],['次緊急／非緊急（第 IV–V 類）',row.t45p50,row.t45p95]]) {
+          list.append(text('li',label+' · '+(median||'—')+'（約半數） · '+(majority||'—')+'（大部分）'))
+        }
+        content.push(list,text('small','香港時間 '+data.updateTime),text('p','時間只供參考，急症室按病情分流。'))
+      } else content.push(text('p','暫無輪候資料。'))
+    } catch {content.push(text('p','暫時未能讀取輪候資料。'))}
+    content.push(external('醫管局急症室輪候時間','https://www3.ha.org.hk/aedwt/index.html?Lang=CHI'))
+    return content
+  }
   const layers = {
+    clinic:{label:'政府診所',color:'#007969',load:()=>healthcare('clinic')},
+    ae:{label:'急症室',color:'#c52140',load:()=>healthcare('ae')},
     bus:{label:'巴士',color:'#126a86',load:busInfo},
     camera:{label:'交通鏡頭',color:'#a74316',load:cameraInfo},
     parking:{label:'停車場',color:'#145f44',load:parkingInfo}
@@ -217,11 +255,11 @@ function initPublicLayers(map) {
     panel.hidden=false
     map.fire("hkmap:point-selected",{panel,point:[item.x,item.y],name:item.name})
     q('public-title').textContent=item.name
-    q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':'資料來源：香港運輸署'
+    q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':kind==='ae'||kind==='clinic'?'資料來源：醫院管理局':'資料來源：香港運輸署'
     body.textContent='載入中…'
     async function update() {
       try {
-        const content=await ({bus,parking,camera}[kind])(item)
+        const content=await ({bus,parking,camera,clinic,ae}[kind])(item)
         if (active!==ticket) return
         const routeOpen=body.querySelector('details')?.open
         body.replaceChildren(...content)
@@ -229,6 +267,6 @@ function initPublicLayers(map) {
       } catch {if (active===ticket) body.textContent='暫時未能載入，請稍後再試。'}
     }
     update()
-    clock=setInterval(update,kind==='camera'?120000:kind==='parking'?60000:30000)
+    if (kind!=='clinic') clock=setInterval(update,kind==='ae'?900000:kind==='camera'?120000:kind==='parking'?60000:30000)
   }
 }
