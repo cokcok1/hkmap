@@ -6,11 +6,6 @@ function initReadability(map, labelBase) {
     if (tilted) lastPitch = map.getPitch()
     button.textContent = tilted ? '2D' : '3D'
     button.setAttribute('aria-label', tilted ? '切換至平面地圖' : '切換至立體地圖')
-    if (tilted && map.getSource('elevation') && !map.getTerrain()) {
-      map.setTerrain({source:'elevation',exaggeration:1})
-    } else if (!tilted && map.getTerrain()) {
-      map.setTerrain(null)
-    }
     map.setLayoutProperty('towers','visibility',tilted?'visible':'none')
   }
   button.onclick = () => map.easeTo({
