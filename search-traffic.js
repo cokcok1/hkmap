@@ -56,8 +56,8 @@ function initSearchAndTraffic(map) {
           const xy = proj4(grid,'EPSG:4326',[Number(row.x),Number(row.y)])
           marker?.remove()
           marker = new maplibregl.Marker({color:'#08787b'}).setLngLat(xy)
-            .setPopup(new maplibregl.Popup({offset:24}).setText(name)).addTo(map)
-          marker.togglePopup()
+            .setPopup(new maplibregl.Popup({offset:24,closeButton:false,closeOnClick:true,className:'place-label'}).setText(name)).addTo(map)
+          input.blur(); marker.togglePopup()
           results.hidden = true
           input.value = name
           input.blur()
