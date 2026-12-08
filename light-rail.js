@@ -4,7 +4,8 @@ function initLightRail(map) {
   const select = get('station-select')
   const panel = get('arrivals')
   const body = get('arrival-body')
-  let stations, selected, timer, request
+  let stations, selected, timer, request, nearby, loading
+  const nearbyButton = get("nearby-station")
 
   function close() {
     selected = undefined
@@ -75,6 +76,7 @@ function initLightRail(map) {
     get('arrival-time').textContent = ''
     body.textContent = '正在讀取到站時間…'
     panel.hidden = false
+    get("layers").open = false
     if (fly) map.flyTo({center: feature.geometry.coordinates, zoom: 15, pitch: 36, bearing: 0})
     refresh()
     timer = setInterval(refresh, 20000)
@@ -83,10 +85,13 @@ function initLightRail(map) {
   get('close-arrivals').onclick = close
   select.onchange = () => openStation(select.value,true)
   const layerIds = ['lr-track-outline','lr-track','lr-stations']
-  toggle.onchange = async () => {
+  async function changeLayer(showOverview = true) {
     if (!toggle.checked) {
       layerIds.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id,'visibility','none') })
       select.hidden = true
+      nearbyButton.hidden = true
+      if (nearby) map.removeFeatureState({source:'light-rail',id:nearby},'nearby')
+      nearby = undefined
       get('rail-note').textContent = ''
       close()
       return
@@ -103,7 +108,7 @@ function initLightRail(map) {
         select.add(new Option('選擇車站',''))
         stops.sort((a,b)=>a.properties.name.localeCompare(b.properties.name,'zh-HK'))
           .forEach(f=>select.add(new Option(f.properties.name+'站',f.properties.id)))
-        map.addSource('light-rail',{type:'geojson',data, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · 港鐵公開數據'})
+        map.addSource('light-rail',{type:'geojson',data,promoteId:'id', attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · 港鐵公開數據'})
         for (const [id,width,color] of [['lr-track-outline',6,'#fff'],['lr-track',3.5,'#9832c6']]) {
           map.addLayer({id,source:'light-rail',type:'line',filter:['==',['geometry-type'],'LineString'],
             layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,'line-color':color}})
@@ -111,7 +116,7 @@ function initLightRail(map) {
         map.addLayer({id:'lr-stations',source:'light-rail',type:'circle',
           filter:['==',['geometry-type'],'Point'],
           paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,4,15,9],
-            'circle-color':'#672397','circle-stroke-color':'#fff','circle-stroke-width':2}})
+            'circle-color':['case',['boolean',['feature-state','nearby'],false],'#006c65','#672397'],'circle-stroke-color':'#fff','circle-stroke-width':2}})
         map.on('click','lr-stations',event=>openStation(event.features[0].properties.id,false))
         map.on('mouseenter','lr-stations',()=>map.getCanvas().style.cursor='pointer')
         map.on('mouseleave','lr-stations',()=>map.getCanvas().style.cursor='')
@@ -128,6 +133,34 @@ function initLightRail(map) {
     select.hidden = false
     select.value = ''
     get('rail-note').textContent = '紫線為輕鐵路軌，撳圓點睇班次。'
-    map.fitBounds([[113.951,22.36],[114.036,22.48]],{padding:55,pitch:0,bearing:0,duration:1100})
+    if (showOverview) map.fitBounds([[113.951,22.36],[114.036,22.48]],{padding:55,pitch:0,bearing:0,duration:1100})
   }
+  toggle.onchange = () => {
+    loading = changeLayer().finally(() => { loading = undefined })
+  }
+  nearbyButton.onclick = () => openStation(nearby,true)
+  map.on('hkmap:gps',async ({point,accuracy})=>{
+    if (loading) await loading
+    if (!toggle.checked) {
+      toggle.checked = true
+      loading = changeLayer(false).finally(() => { loading = undefined })
+      await loading
+    }
+    if (!stations || !toggle.checked) return
+    if (nearby) map.removeFeatureState({source:'light-rail',id:nearby},'nearby')
+    nearby = undefined
+    nearbyButton.hidden = true
+    const position = new maplibregl.LngLat(...point)
+    const candidates = [...stations.values()].map(feature=>({
+      feature,distance:position.distanceTo(feature.geometry.coordinates)
+    })).sort((a,b)=>a.distance-b.distance)
+    const closest = candidates[0]
+    if (!closest || closest.distance > 100 || accuracy > 100) return
+    nearby = closest.feature.properties.id
+    map.setFeatureState({source:'light-rail',id:nearby},{nearby:true})
+    nearbyButton.textContent = '附近：' + closest.feature.properties.name + '站 · 約 ' +
+      Math.round(closest.distance) + ' 米'
+    nearbyButton.hidden = false
+    get('layers').open = true
+  })
 }
