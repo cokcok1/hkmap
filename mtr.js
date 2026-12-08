@@ -15,6 +15,7 @@ function initMtr(map) {
     controller?.abort()
     clearInterval(timer)
     panel.hidden = true
+    map.fire("hkmap:point-cleared",{panel})
   }
   panel.querySelector('button').onclick = close
   map.on('hkmap:show-light-rail',close)
@@ -25,6 +26,7 @@ function initMtr(map) {
     map.fire('hkmap:show-mtr')
     document.querySelector('#layers').open = false
     panel.hidden = false
+    map.fire("hkmap:point-selected",{panel,point:station.xy,name:station.name+"站"})
     picker.value = id
     title.textContent = station.name+'站'
     results.textContent = '正在讀取港鐵班次…'
