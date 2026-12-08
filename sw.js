@@ -1,4 +1,4 @@
-const cacheName = 'hkmap-offline-v1'
+const cacheName = 'hkmap-offline-v2'
 const offline = new URL('./offline.html', self.registration.scope).href
 
 self.addEventListener('install', event => {
