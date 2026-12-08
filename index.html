@@ -55,16 +55,23 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 #layers{top:calc(max(16px,env(safe-area-inset-top)) + 117px)}
 :is(#arrivals,#mtr-arrivals,#public-info,#traffic-info){top:calc(max(16px,env(safe-area-inset-top)) + 161px)}
 #traffic-body article+article{border-top:1px solid #dce9e6;margin-top:12px}
+nav,#place-search{box-sizing:border-box;left:max(16px,env(safe-area-inset-left));width:min(345px,100% - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)) - 58px)}
+nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5.5vw,22px) system-ui;white-space:nowrap}nav select{max-width:42%;padding:0 4px}
+#place-search>button{background:transparent;display:grid;place-items:center;min-width:38px;padding:0}
+#place-search input{padding:0}#search-query::-webkit-search-cancel-button{display:none}
+#place-search #search-clear{font-size:19px;color:#667374;background:radial-gradient(circle,#e3e7e7 11px,transparent 12px)}
+#place-search input:placeholder-shown+#search-clear{display:none}
+.place-label .maplibregl-popup-content{padding:13px 18px;border-radius:15px;font:700 17px/1.45 system-ui;overflow-wrap:anywhere;text-align:center;box-shadow:0 3px 12px #002e4533}
 </style><div id="map"></div>
 <nav><b>香港資訊地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
 <form id="place-search" role="search">
-<input id="search-query" type="search" aria-label="搜尋香港地址或地點" placeholder="搜尋地址或大廈" required minlength="2" maxlength="120">
-<button type="submit">搜尋</button><button id="search-clear" type="button" aria-label="清除搜尋">×</button>
+<button type="submit" aria-label="搜尋"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#087b7c" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><input id="search-query" type="search" aria-label="搜尋香港地址或地點" placeholder="搜尋地址或大廈" required minlength="2" maxlength="120">
+<button id="search-clear" type="button" aria-label="清除搜尋">×</button>
 <div id="search-results" aria-live="polite" hidden></div>
 </form>
 <aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button><button id="reset-view" type="button" aria-label="重設至全香港" title="重設至全香港">↻</button></aside>
 <aside class="lower-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⦿</button></aside>
-<details id="layers"><summary>圖層</summary>
+<details id="layers"><summary>資訊選單</summary>
 <label><input type="checkbox" id="light-rail"> 輕鐵</label>
 <select id="station-select" aria-label="選擇輕鐵車站" hidden></select>
 <button id="nearby-station" hidden></button>
@@ -93,7 +100,7 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.11</div>
+<div id="version">v0.12</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -193,4 +200,4 @@ map.once('load',()=>{
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA registration failed', error))
 }
-</script><script src="https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js"></script><script src="./search-traffic.js?v=0.11"></script></html>
+</script><script src="https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js"></script><script src="./search-traffic.js?v=0.12"></script></html>
