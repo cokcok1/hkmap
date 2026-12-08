@@ -7,6 +7,8 @@ function initLightRail(map) {
   let stations, selected, timer, request, nearby, loading
   const nearbyButton = get("nearby-station")
 
+  map.on("hkmap:show-mtr",close)
+
   function close() {
     selected = undefined
     clearInterval(timer)
@@ -70,6 +72,7 @@ function initLightRail(map) {
     const feature = stations.get(String(id))
     if (!feature) return
     close()
+    map.fire("hkmap:show-light-rail")
     selected = feature.properties
     select.value = selected.id
     get('arrival-title').textContent = selected.name + '站'
@@ -111,7 +114,7 @@ function initLightRail(map) {
         map.addSource('light-rail',{type:'geojson',data,promoteId:'id', attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · 港鐵公開數據'})
         for (const [id,width,color] of [['lr-track-outline',6,'#fff'],['lr-track',3.5,'#9832c6']]) {
           map.addLayer({id,source:'light-rail',type:'line',filter:['==',['geometry-type'],'LineString'],
-            layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,'line-color':color}})
+            layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,'line-color':color}},'towers')
         }
         map.addLayer({id:'lr-stations',source:'light-rail',type:'circle',
           filter:['==',['geometry-type'],'Point'],
