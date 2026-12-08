@@ -14,13 +14,14 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 #layers input{width:18px;height:18px;vertical-align:middle}
 #station-select{display:block;max-width:175px;font-size:14px}
 #station-select[hidden]{display:none}
-#arrivals{bottom:calc(54px + env(safe-area-inset-bottom));width:min(350px,calc(100% - 32px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
+#arrivals{top:calc(max(16px,env(safe-area-inset-top)) + 107px);width:min(350px,calc(100% - 86px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px}
 #arrivals header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #arrivals h2{margin:0;font-size:19px}
 #arrivals h3{margin:10px 0 3px;font-size:15px}
 #arrivals ul{padding:0;margin:0;list-style:none}
 #arrivals li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #dce9e6}
 #arrivals footer{font-size:12px;margin-top:10px}
+#nearby-station{width:auto;min-height:44px;height:auto;font-size:14px;padding:6px 10px}
 #rail-note{max-width:150px;font-size:12px;margin:0}
 #gps-status{top:calc(max(16px,env(safe-area-inset-top)) + 132px)}
 </style><div id="map"></div>
@@ -29,6 +30,7 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <details id="layers"><summary>圖層</summary>
 <label><input type="checkbox" id="light-rail"> 輕鐵</label>
 <select id="station-select" aria-label="選擇輕鐵車站" hidden></select>
+<button id="nearby-station" hidden></button>
 <p id="rail-note" role="status"></p>
 </details>
 <section id="arrivals" aria-labelledby="arrival-title" hidden>
@@ -36,7 +38,7 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <div id="arrival-body" aria-live="polite"></div>
 <footer><span id="arrival-time"></span> <a href="https://data.gov.hk/tc-data/dataset/mtr-lrnt_data-light-rail-nexttrain-data" target="_blank" rel="noopener">港鐵到站資料</a></footer>
 </section>
-<div id="version">v0.3</div>
+<div id="version">v0.4</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -88,6 +90,7 @@ gpsButton.onclick=()=>{
     gpsMarker.setLngLat(point).addTo(map)
     showGpsStatus('')
     map.flyTo({center:point,zoom:Math.max(map.getZoom(),16)})
+    map.fire('hkmap:gps',{point,accuracy:coords.accuracy})
   },error=>{
     gpsButton.disabled=false
     showGpsStatus(error.code===1?'請允許瀏覽器使用位置，再按定位。':'未能取得位置，請稍後再試。')
@@ -102,4 +105,4 @@ map.once('load',()=>{
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js"></script></html>
+<script src="./light-rail.js?v=0.4"></script></html>
