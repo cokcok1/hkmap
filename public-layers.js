@@ -97,16 +97,51 @@ function initPublicLayers(map) {
     content.push(external('醫管局急症室輪候時間','https://www3.ha.org.hk/aedwt/index.html?Lang=CHI'))
     return content
   }
+  function addMarkerIcon(kind, color) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 26
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(13,13,12,0,Math.PI*2)
+    ctx.fill()
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    ctx.fillStyle = '#fff'
+    if (kind === 'health') {
+      ctx.fillRect(10,5,6,16)
+      ctx.fillRect(5,10,16,6)
+    } else if (kind === 'camera') {
+      ctx.fillRect(6,9,14,10)
+      ctx.fillRect(9,7,6,3)
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(13,14,3.2,0,Math.PI*2)
+      ctx.fill()
+    } else {
+      ctx.font = 'bold 17px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('P',13,19)
+    }
+    map.addImage(kind+'-marker',ctx.getImageData(0,0,26,26))
+  }
+
   const layers = {
-    clinic:{label:'政府診所',color:'#007969',load:()=>healthcare('clinic')},
-    ae:{label:'急症室',color:'#c52140',load:()=>healthcare('ae')},
+    health:{color:'#ad2942',icon:true,load:async()=>{
+      const kinds = ['ae','clinic']
+      const groups = await Promise.all(kinds.map(async kind =>
+        (await healthcare(kind)).map(item=>({...item,id:kind+':'+item.id,kind}))))
+      return groups.flat()
+    }},
     bus:{label:'巴士',color:'#126a86',load:busInfo},
-    camera:{label:'交通鏡頭',color:'#a74316',load:cameraInfo},
-    parking:{label:'停車場',color:'#145f44',load:parkingInfo}
+    camera:{icon:true,label:'交通鏡頭',color:'#a74316',load:cameraInfo},
+    parking:{icon:true,label:'停車場',color:'#145f44',load:parkingInfo}
   }
   for (const [kind,layer] of Object.entries(layers)) {
     const toggle = q('show-'+kind)
     const ids = [kind+'-cluster',kind+'-count',kind+'-points']
+    if (layer.icon) addMarkerIcon(kind,layer.color)
     toggle.onchange = async ()=>{
       if (map.getSource(kind)) {
         ids.forEach(id=>map.setLayoutProperty(id,'visibility',toggle.checked?'visible':'none'))
@@ -128,8 +163,14 @@ function initPublicLayers(map) {
         map.addLayer({id:ids[1],source:kind,type:'symbol',filter:cluster,layout:{
           'text-field':['get','point_count_abbreviated'],'text-font':['Noto Sans Regular'],'text-size':11,'text-allow-overlap':true},
           paint:{'text-color':'white'}})
-        map.addLayer({id:ids[2],source:kind,type:'circle',filter:['!',cluster],paint:{
-          'circle-color':layer.color,'circle-radius':7,'circle-stroke-color':'white','circle-stroke-width':2}})
+        const points = {id:ids[2],source:kind,filter:['!',cluster]}
+        if (layer.icon) {
+          map.addLayer({...points,type:'symbol',layout:{
+            'icon-image':kind+'-marker','icon-allow-overlap':true,'icon-ignore-placement':true}})
+        } else {
+          map.addLayer({...points,type:'circle',paint:{
+            'circle-color':layer.color,'circle-radius':7,'circle-stroke-color':'white','circle-stroke-width':2}})
+        }
         map.on('click',ids[0],async e=>{
           const feature=e.features[0]
           const zoom=await map.getSource(kind).getClusterExpansionZoom(feature.properties.cluster_id)
@@ -246,6 +287,7 @@ function initPublicLayers(map) {
   function open(kind,id) {
     const item=state.get(kind)?.get(id)
     if (!item) return
+    const service = item.kind || kind
     close()
     map.fire('hkmap:show-mtr')
     map.fire('hkmap:show-light-rail')
@@ -255,18 +297,19 @@ function initPublicLayers(map) {
     panel.hidden=false
     map.fire("hkmap:point-selected",{panel,point:[item.x,item.y],name:item.name})
     q('public-title').textContent=item.name
-    q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':kind==='ae'||kind==='clinic'?'資料來源：醫院管理局':'資料來源：香港運輸署'
+    q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':kind==='health'?'資料來源：醫院管理局':'資料來源：香港運輸署'
     body.textContent='載入中…'
     async function update() {
       try {
-        const content=await ({bus,parking,camera,clinic,ae}[kind])(item)
+        const content=await ({bus,parking,camera,clinic,ae}[service])(item)
         if (active!==ticket) return
         const routeOpen=body.querySelector('details')?.open
+        if (kind==='health') content.unshift(text('p',service==='ae'?'急症室':'政府診所'))
         body.replaceChildren(...content)
         if (routeOpen) body.querySelector('details').open=true
       } catch {if (active===ticket) body.textContent='暫時未能載入，請稍後再試。'}
     }
     update()
-    if (kind!=='clinic') clock=setInterval(update,kind==='ae'?900000:kind==='camera'?120000:kind==='parking'?60000:30000)
+    if (service!=='clinic') clock=setInterval(update,service==='ae'?900000:kind==='camera'?120000:kind==='parking'?60000:30000)
   }
 }
