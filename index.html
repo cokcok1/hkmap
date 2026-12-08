@@ -99,7 +99,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.17</div>
+<div id="version">v0.16</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -112,7 +112,6 @@ try{
 const labelBase="https://mapapi.geodata.gov.hk/gs/api/v1.0.0/vt/label/hk/tc/WGS84"
 const map=new maplibregl.Map({container:'map',transformRequest:(url,type)=>({url:type==='Glyphs'&&decodeURIComponent(url).includes('CYanHeiHK Bold')?url.replace('https://tiles.openfreemap.org/fonts',labelBase+'/resources/fonts'):url}),bounds:overview,pitch:0,bearing:0,fitBoundsOptions:{padding:22},maxBounds:hkBounds,maxPitch:75,maxZoom:19,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
 hk:{type:'raster',tiles:['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://api.portal.hkmapservice.gov.hk/disclaimer">© Map information from Lands Department</a>'},
-elevation:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:12,attribution:'<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>'},
 city:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}},
 layers:[{id:'sea',type:'background',paint:{'background-color':'#b5e1ed'}},{id:'land',type:'raster',source:'hk',paint:{'raster-saturation':0.18,'raster-brightness-max':0.97}},{id:'towers',type:'fill-extrusion',source:'city','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['step',h,'#edbc91',15,'#fae4c3',45,'#f9f4df',90,'#c3e0df',170,'#85b8cd'],'fill-extrusion-height':h,'fill-extrusion-base':['to-number',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}}]}})
 const place=document.querySelector('#place')
@@ -196,7 +195,7 @@ map.once('load',()=>{
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.13"></script><script src="./map-readability.js?v=0.17"></script><script src="./rail-logo.js?v=0.13"></script><script>
+<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.13"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.13"></script><script>
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA registration failed', error))
 }
