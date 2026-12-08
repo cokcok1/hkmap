@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港立體地圖 · HK3D</title>
+<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港資訊地圖 · HK3D</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <style>
 body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position:absolute;inset:0}nav,aside,#msg{position:absolute;display:flex;gap:6px;padding:6px;border-radius:18px;background:#fffef8ee;box-shadow:0 4px 24px #002e4533;align-items:center}nav,aside{top:max(16px,env(safe-area-inset-top))}nav{left:16px;padding-left:15px}aside{right:14px;flex-direction:column}button,select{border:none;border-radius:13px;color:inherit;font:bold 16px system-ui;background:#e6f1ed;height:44px;cursor:pointer;min-width:44px}select{padding:0 9px;background:#145563;color:white}button{font-size:23px}button:active{background:#a9d7ce}small{display:block;font:10px system-ui;letter-spacing:2px}#msg{bottom:55px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 16px}#msg[hidden]{display:none}.maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset-bottom)} 
@@ -32,9 +32,18 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 #public-info details button{font-size:14px;height:auto;min-height:34px;text-align:left}
 #view-mode{font-size:15px}
 .selected-map-point{color:#143b43;background:#fffef8;border:2px solid #145563;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:bold;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #002e4550}
+aside.upper-controls,aside.lower-controls{background:none;box-shadow:none;padding:0;gap:9px;right:max(14px,env(safe-area-inset-right))}
+aside.lower-controls{top:auto;bottom:calc(54px + env(safe-area-inset-bottom))}
+aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid #d3dfdf;box-shadow:0 2px 6px #002e4533;color:#273940}
+#view-mode{background:#08787b;color:white}
+#compass-needle{display:flex;align-items:center;flex-direction:column;font-size:15px;line-height:16px}
+#compass-needle i{border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #c65351}
+#compass-needle i:last-child{border-bottom:0;border-top:7px solid #9baab0}
+#mtr-picker,#station-select{max-width:175px}
 </style><div id="map"></div>
-<nav><b>香港立體地圖<small>HK 3D</small></b><select aria-label="前往地區" id="place"><option>中環</option><option>尖沙咀</option><option>西九龍</option><option>灣仔</option><option>啟德</option><option>沙田</option><option>荃灣</option><option>元朗</option><option>機場</option><option>全香港</option></select></nav>
-<aside><button id="north" aria-label="指北">↑</button><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="home" aria-label="返回中環">⌂</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⌖</button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button></aside>
+<nav><b>香港資訊地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
+<aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button></aside>
+<aside class="lower-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⦿</button></aside>
 <details id="layers"><summary>圖層</summary>
 <label><input type="checkbox" id="light-rail"> 輕鐵</label>
 <select id="station-select" aria-label="選擇輕鐵車站" hidden></select>
@@ -45,6 +54,8 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <label><input type="checkbox" id="show-bus"> 巴士 <small id="bus-status"></small></label>
 <label><input type="checkbox" id="show-camera"> 交通鏡頭 <small id="camera-status"></small></label>
 <label><input type="checkbox" id="show-parking"> 停車場 <small id="parking-status"></small></label>
+<label><input type="checkbox" id="show-ae"> 急症室 <small id="ae-status"></small></label>
+<label><input type="checkbox" id="show-clinic"> 政府診所 <small id="clinic-status"></small></label>
 </details>
 <section id="arrivals" aria-labelledby="arrival-title" hidden>
 <header><h2 id="arrival-title"></h2><button id="close-arrivals" aria-label="關閉到站資訊">×</button></header>
@@ -56,25 +67,29 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.7</div>
+<div id="version">v0.8</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script>
-const places=[[114.159,22.284,15.3,164],[114.172,22.296,15,12],[114.161,22.304,15,38],[114.173,22.28,15,175],[114.204,22.319,15,40],[114.189,22.383,15,20],[114.115,22.37,15,30],[114.03,22.444,15,15],[113.931,22.31,13,65],[114.15,22.36,9.4,0]]
-function view(i){let [x,y,zoom,bearing]=places[i];return {center:[x,y],zoom,bearing,pitch:i===9?0:58}}
+const districts=[["全香港"],["中西區",114.151,22.278,13.7],["灣仔區",114.178,22.27,13.6],["東區",114.221,22.279,13.4],["南區",114.164,22.245,12.2],["油尖旺區",114.17,22.312,13.7],["深水埗區",114.151,22.334,13.6],["九龍城區",114.184,22.321,13.4],["黃大仙區",114.197,22.345,13.5],["觀塘區",114.222,22.315,13.3],["葵青區",114.119,22.348,12.9],["荃灣區",114.096,22.373,12.4],["屯門區",113.977,22.394,12.4],["元朗區",114.024,22.447,12.2],["北區",114.144,22.506,12],["大埔區",114.185,22.445,12],["沙田區",114.197,22.391,12.6],["西貢區",114.283,22.35,11.8],["離島區",113.955,22.238,11.2]]
+const overview=[[113.81,22.15],[114.45,22.57]]
 const h=['max',1,['to-number',['get','render_height'],9]],msg=document.querySelector('#msg')
 const hkBounds=[[113.65,22.06],[114.65,22.65]]
 try{
 const labelBase="https://mapapi.geodata.gov.hk/gs/api/v1.0.0/vt/label/hk/tc/WGS84"
-const map=new maplibregl.Map({container:'map',transformRequest:(url,type)=>({url:type==='Glyphs'&&decodeURIComponent(url).includes('CYanHeiHK Bold')?url.replace('https://tiles.openfreemap.org/fonts',labelBase+'/resources/fonts'):url}),...view(9),bounds:[[113.81,22.15],[114.45,22.57]],fitBoundsOptions:{padding:22},maxBounds:hkBounds,maxPitch:75,maxZoom:19,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
+const map=new maplibregl.Map({container:'map',transformRequest:(url,type)=>({url:type==='Glyphs'&&decodeURIComponent(url).includes('CYanHeiHK Bold')?url.replace('https://tiles.openfreemap.org/fonts',labelBase+'/resources/fonts'):url}),bounds:overview,pitch:0,bearing:0,fitBoundsOptions:{padding:22},maxBounds:hkBounds,maxPitch:75,maxZoom:19,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.5,225,38],intensity:0.48},sources:{
 hk:{type:'raster',tiles:['https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://api.portal.hkmapservice.gov.hk/disclaimer">© Map information from Lands Department</a>'},
 city:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}},
 layers:[{id:'sea',type:'background',paint:{'background-color':'#b5e1ed'}},{id:'land',type:'raster',source:'hk',paint:{'raster-saturation':0.18,'raster-brightness-max':0.97}},{id:'towers',type:'fill-extrusion',source:'city','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['step',h,'#edbc91',15,'#fae4c3',45,'#f9f4df',90,'#c3e0df',170,'#85b8cd'],'fill-extrusion-height':h,'fill-extrusion-base':['to-number',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}}]}})
 const place=document.querySelector('#place')
-function go(i){place.selectedIndex=i;map.flyTo({...view(i),duration:1850})}
+function go(i){
+  if(i===0){map.fitBounds(overview,{padding:22,pitch:0,bearing:0,duration:650});return}
+  const [,lng,lat,zoom]=districts[i]
+  map.flyTo({center:[lng,lat],zoom,duration:850})
+}
 place.onchange=()=>go(place.selectedIndex)
-home.onclick=()=>go(0);plus.onclick=()=>map.zoomIn();minus.onclick=()=>map.zoomOut();north.onclick=()=>map.resetNorth()
+plus.onclick=()=>map.zoomIn();minus.onclick=()=>map.zoomOut();north.onclick=()=>map.resetNorth()
 const gpsButton=document.querySelector('#gps')
 const gpsStatus=document.querySelector('#gps-status')
 const gpsBounds=new maplibregl.LngLatBounds(hkBounds)
@@ -115,7 +130,7 @@ gpsButton.onclick=()=>{
     showGpsStatus(error.code===1?'請允許瀏覽器使用位置，再按定位。':'未能取得位置，請稍後再試。')
   },{enableHighAccuracy:true,timeout:12000,maximumAge:15000})
 }
-map.on('rotate',()=>north.style.transform='rotate('+(-map.getBearing())+'deg)')
+map.on('rotate',()=>document.querySelector('#compass-needle').style.transform='rotate('+(-map.getBearing())+'deg)')
 map.on('error',e=>{console.warn(e.error);msg.hidden=false;msg.textContent='部分圖層未能載入，點此重試';msg.onclick=()=>location.reload()})
 map.on('idle',()=>{if(map.queryRenderedFeatures({layers:['land']}).length||map.isSourceLoaded('hk'))msg.hidden=true})
 map.once('load',()=>{
@@ -124,8 +139,8 @@ map.once('load',()=>{
   initMtr(map)
   initPublicLayers(map)
   initReadability(map,labelBase)
-  place.selectedIndex = 9
+  place.selectedIndex = 0
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js?v=0.7"></script><script src="./mtr.js?v=0.7"></script><script src="./public-layers.js?v=0.7"></script><script src="./map-readability.js?v=0.7.1"></script></html>
+<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.8"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.8"></script></html>
