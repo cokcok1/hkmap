@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "香港資訊地圖",
-  "short_name": "香港資訊地圖",
+  "name": "HK Realtime Map",
+  "short_name": "HK Realtime Map",
   "lang": "zh-HK",
   "start_url": "./",
   "scope": "./",
