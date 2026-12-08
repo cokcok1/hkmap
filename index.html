@@ -99,7 +99,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.14</div>
+<div id="version">v0.15</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -118,7 +118,7 @@ const place=document.querySelector('#place')
 function go(i){
   if(i===0){map.fitBounds(overview,{padding:22,pitch:0,bearing:0,duration:0});return}
   const [,lng,lat]=districts[i]
-  map.flyTo({center:[lng,lat],zoom:13,pitch:58,bearing:0,duration:850})
+  map.flyTo({center:[lng,lat],zoom:13.6,pitch:58,bearing:0,duration:850})
 }
 place.onchange=()=>go(place.selectedIndex)
 plus.onclick=()=>map.zoomIn();minus.onclick=()=>map.zoomOut();north.onclick=()=>map.resetNorth()
