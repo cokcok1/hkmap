@@ -89,7 +89,7 @@ function initLightRail(map) {
 
   get('close-arrivals').onclick = close
   select.onchange = () => openStation(select.value,true)
-  const layerIds = ['lr-track-outline','lr-track','lr-stations']
+  const layerIds = ['lr-track-outline','lr-track','lr-stations','lr-stations-logo']
   async function changeLayer(showOverview = true) {
     if (!toggle.checked) {
       layerIds.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id,'visibility','none') })
@@ -122,6 +122,7 @@ function initLightRail(map) {
           filter:['==',['geometry-type'],'Point'],
           paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,4,15,9],
             'circle-color':['case',['boolean',['feature-state','nearby'],false],'#006c65','#672397'],'circle-stroke-color':'#fff','circle-stroke-width':2}})
+        addRailStationLogo(map,'lr-stations','light-rail',true)
         map.on('click','lr-stations',event=>openStation(event.features[0].properties.id,false))
         map.on('mouseenter','lr-stations',()=>map.getCanvas().style.cursor='pointer')
         map.on('mouseleave','lr-stations',()=>map.getCanvas().style.cursor='')
@@ -134,10 +135,10 @@ function initLightRail(map) {
         toggle.disabled = false
       }
     }
-    layerIds.forEach(id=>map.setLayoutProperty(id,'visibility','visible'))
+    layerIds.forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible')})
     select.hidden = false
     select.value = ''
-    get('rail-note').textContent = '紫線為輕鐵路軌，撳圓點睇班次。'
+    get('rail-note').textContent = '紫線為輕鐵路軌，撳站點睇班次。'
     if (showOverview) map.fitBounds([[113.951,22.36],[114.036,22.48]],{padding:55,pitch:0,bearing:0,duration:1100})
   }
   toggle.onchange = () => {
