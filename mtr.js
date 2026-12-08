@@ -80,7 +80,7 @@ function initMtr(map) {
     picker.hidden = !toggle.checked
     if (!toggle.checked) close()
     if (map.getLayer('mtr-stations')) {
-      map.setLayoutProperty('mtr-stations','visibility',toggle.checked?'visible':'none')
+      for(const id of ['mtr-stations','mtr-stations-logo']) if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',toggle.checked?'visible':'none')
       return
     }
     if (!toggle.checked) return
@@ -90,6 +90,7 @@ function initMtr(map) {
     map.addLayer({id:'mtr-stations',source:'mtr-stations',type:'circle',paint:{
       'circle-radius':['interpolate',['linear'],['zoom'],8,4,15,9],
       'circle-color':'#c5283f','circle-stroke-color':'white','circle-stroke-width':2}})
+    addRailStationLogo(map,'mtr-stations','mtr-stations')
     map.on('click','mtr-stations',e=>openStation(e.features[0].properties.id,false))
     map.on('mouseenter','mtr-stations',()=>map.getCanvas().style.cursor='pointer')
     map.on('mouseleave','mtr-stations',()=>map.getCanvas().style.cursor='')
