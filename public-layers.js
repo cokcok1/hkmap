@@ -21,6 +21,7 @@ function initPublicLayers(map) {
   function close() {
     active = undefined
     panel.hidden = true
+    map.fire("hkmap:point-cleared",{panel})
     clearInterval(clock)
     if (map.getSource('bus-preview')) map.getSource('bus-preview').setData({type:'FeatureCollection',features:[]})
   }
@@ -214,6 +215,7 @@ function initPublicLayers(map) {
     const ticket={kind,id}
     active=ticket
     panel.hidden=false
+    map.fire("hkmap:point-selected",{panel,point:[item.x,item.y],name:item.name})
     q('public-title').textContent=item.name
     q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':'資料來源：香港運輸署'
     body.textContent='載入中…'
