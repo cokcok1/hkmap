@@ -1,4 +1,8 @@
 <!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港資訊地圖 · HK3D</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<meta name="theme-color" content="#08787b">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <style>
 body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position:absolute;inset:0}nav,aside,#msg{position:absolute;display:flex;gap:6px;padding:6px;border-radius:18px;background:#fffef8ee;box-shadow:0 4px 24px #002e4533;align-items:center}nav,aside{top:max(16px,env(safe-area-inset-top))}nav{left:16px;padding-left:15px}aside{right:14px;flex-direction:column}button,select{border:none;border-radius:13px;color:inherit;font:bold 16px system-ui;background:#e6f1ed;height:44px;cursor:pointer;min-width:44px}select{padding:0 9px;background:#145563;color:white}button{font-size:23px}button:active{background:#a9d7ce}small{display:block;font:10px system-ui;letter-spacing:2px}#msg{bottom:55px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 16px}#msg[hidden]{display:none}.maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset-bottom)} 
@@ -67,7 +71,7 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.8</div>
+<div id="version">v0.9</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -143,4 +147,8 @@ map.once('load',()=>{
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.8"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.8"></script></html>
+<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.8"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.8"></script><script>
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA registration failed', error))
+}
+</script></html>
