@@ -1,4 +1,5 @@
-<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港資訊地圖 · HK3D</title>
+<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>香港實時地圖 · HK Realtime Map</title>
+<meta name="apple-mobile-web-app-title" content="HK Realtime Map">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
@@ -63,7 +64,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 #place-search input:placeholder-shown+#search-clear{display:none}
 .place-label .maplibregl-popup-content{padding:13px 18px;border-radius:15px;font:700 17px/1.45 system-ui;overflow-wrap:anywhere;text-align:center;box-shadow:0 3px 12px #002e4533}
 </style><div id="map"></div>
-<nav><b>香港資訊地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
+<nav><b>香港實時地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
 <form id="place-search" role="search">
 <button type="submit" aria-label="搜尋"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#087b7c" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><input id="search-query" type="search" aria-label="搜尋香港地址或地點" placeholder="搜尋地址或大廈" required minlength="2" maxlength="120">
 <button id="search-clear" type="button" aria-label="清除搜尋">×</button>
@@ -101,7 +102,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.18</div>
+<div id="version">v0.19</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
