@@ -122,12 +122,90 @@ function initPublicLayers(map) {
     } else {
       ctx.font = 'bold 17px sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText('P',13,19)
+      ctx.fillText(kind==='meter'?'M':kind==='ev'?'ϟ':'P',13,19)
     }
     map.addImage(kind+'-marker',ctx.getImageData(0,0,26,26))
   }
 
+  async function meterInfo() {
+    const raw = await fetchData('https://resource.data.one.gov.hk/td/psiparkingspaces/spaceinfo/parkingspaces.csv','buffer')
+    const poles = new Map()
+    const rows = new TextDecoder().decode(raw).split(/\r?\n/)
+    for (const line of rows) {
+      const cells = line.match(/(?:"(?:[^"]|"")*"|[^,"])*(?:,|$)/g)
+      if (!cells) continue
+      const row = cells.map(value=>value.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'))
+      const [id,space] = row
+      const x = Number(row[18]), y = Number(row[17])
+      if (!id || !space || !(x>113 && x<115 && y>22 && y<23)) continue
+      if (!poles.has(id)) poles.set(id,{id,x,y,name:row[12]+' · 咪錶 '+id,address:row[15],spaces:[]})
+      poles.get(id).spaces.push(space)
+    }
+    if (!poles.size) throw Error('未能讀取咪錶位置')
+    return [...poles.values()]
+  }
+
+  let meterRequest, meterTime = 0
+  async function meter(item) {
+    const output = [text('p',item.address)]
+    try {
+      if (!meterRequest || Date.now()-meterTime>25000) {
+        meterTime = Date.now()
+        meterRequest = fetchData('https://resource.data.one.gov.hk/td/psiparkingspaces/occupancystatus/occupancystatus.csv','buffer').then(raw=>{
+          const statuses = new Map()
+          for (const line of new TextDecoder().decode(raw).split(/\r?\n/)) {
+            const [space,mode,occupied] = line.split(',')
+            if (mode==='N') statuses.set(space,occupied)
+          }
+          return statuses
+        }).catch(error=>{meterRequest=null;throw error})
+      }
+      const statuses = await meterRequest
+      for (const space of item.spaces) {
+        const status = statuses.get(space)
+        const label = status==='V'?'空置':status==='O'?'已佔用':'暫無可用資料'
+        output.push(text('p',space+'　'+label))
+      }
+      output.push(text('small','讀取時間 '+new Date(meterTime).toLocaleTimeString('zh-HK',{timeZone:'Asia/Hong_Kong'})+'（香港）'))
+    } catch {
+      output.push(text('p','暫時無法取得車位狀態'))
+    }
+    return output
+  }
+
+  async function evInfo() {
+    const data = await fetchData('https://portal.csdi.gov.hk/server/services/common/epd_rcd_1631080339740_69941/MapServer/WFSServer?service=WFS&version=2.0.0&request=GetFeature&typeNames=csdi:geotagging&outputFormat=geojson&srsName=EPSG:4326')
+    const sites = new Map()
+    for (const feature of data.features) {
+      if (!feature.geometry) continue
+      const [x,y] = feature.geometry.coordinates
+      const id = x+','+y
+      const details = feature.properties
+      if (!sites.has(id)) sites.set(id,{id,x,y,name:details.LOCATION_TC || details.LOCATION_EN,records:[]})
+      sites.get(id).records.push(details)
+    }
+    if (!sites.size) throw Error('未能讀取充電站')
+    return [...sites.values()]
+  }
+
+  function ev(item) {
+    const output = []
+    for (const site of item.records) {
+      if (item.records.length>1) output.push(text('h3',site.LOCATION_TC || site.LOCATION_EN))
+      output.push(text('p',site.ADDRESS_TC || site.ADDRESS_EN))
+      for (const [key,count] of Object.entries(site)) {
+        if (!key.endsWith('_no') || !(Number(count)>0)) continue
+        const plug = key.slice(0,-3).replaceAll('_',' ').trim()
+        output.push(text('p',plug+' × '+count))
+      }
+    }
+    output.push(text('small','數字為充電設備數量，實際空位請向營辦商查詢。'))
+    return output
+  }
+
   const layers = {
+    meter:{icon:true,color:'#245487',load:meterInfo},
+    ev:{icon:true,color:'#00786b',load:evInfo},
     health:{color:'#ad2942',icon:true,load:async()=>{
       const kinds = ['ae','clinic']
       const groups = await Promise.all(kinds.map(async kind =>
@@ -297,11 +375,11 @@ function initPublicLayers(map) {
     panel.hidden=false
     map.fire("hkmap:point-selected",{panel,point:[item.x,item.y],name:item.name})
     q('public-title').textContent=item.name
-    q('public-source').textContent=kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':kind==='health'?'資料來源：醫院管理局':'資料來源：香港運輸署'
+    q('public-source').textContent=kind==='ev'?'資料來源：環境保護署':kind==='bus'?'站點及路線：HKBus.APP · 到站：營辦商開放數據':kind==='health'?'資料來源：醫院管理局':'資料來源：香港運輸署'
     body.textContent='載入中…'
     async function update() {
       try {
-        const content=await ({bus,parking,camera,clinic,ae}[service])(item)
+        const content=await ({bus,parking,camera,clinic,ae,meter,ev}[service])(item)
         if (active!==ticket) return
         const routeOpen=body.querySelector('details')?.open
         if (kind==='health') content.unshift(text('p',service==='ae'?'急症室':'政府診所'))
@@ -310,6 +388,6 @@ function initPublicLayers(map) {
       } catch {if (active===ticket) body.textContent='暫時未能載入，請稍後再試。'}
     }
     update()
-    if (service!=='clinic') clock=setInterval(update,service==='ae'?900000:kind==='camera'?120000:kind==='parking'?60000:30000)
+    if (service!=='clinic' && service!=='ev') clock=setInterval(update,service==='ae'?900000:kind==='camera'?120000:kind==='parking'?60000:30000)
   }
 }
