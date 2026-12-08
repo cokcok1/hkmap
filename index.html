@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <style>
 body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position:absolute;inset:0}nav,aside,#msg{position:absolute;display:flex;gap:6px;padding:6px;border-radius:18px;background:#fffef8ee;box-shadow:0 4px 24px #002e4533;align-items:center}nav,aside{top:max(16px,env(safe-area-inset-top))}nav{left:16px;padding-left:15px}aside{right:14px;flex-direction:column}button,select{border:none;border-radius:13px;color:inherit;font:bold 16px system-ui;background:#e6f1ed;height:44px;cursor:pointer;min-width:44px}select{padding:0 9px;background:#145563;color:white}button{font-size:23px}button:active{background:#a9d7ce}small{display:block;font:10px system-ui;letter-spacing:2px}#msg{bottom:55px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 16px}#msg[hidden]{display:none}.maplibregl-ctrl-bottom-right{bottom:env(safe-area-inset-bottom)} 
-.maplibregl-ctrl-bottom-right{bottom:calc(24px + env(safe-area-inset-bottom));right:env(safe-area-inset-right)}
+.maplibregl-ctrl-bottom-right{bottom:calc(21px + env(safe-area-inset-bottom));right:calc(4px + env(safe-area-inset-right))}
 #version{position:absolute;bottom:calc(5px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right));padding:1px 6px;border-radius:6px;background:#fffef8ee;font-size:11px;line-height:16px}
 #gps-status{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 64px);left:16px;max-width:calc(100% - 106px);padding:8px 12px;border-radius:10px;background:#fffef8ee}
 #gps-icon{display:block;width:28px;height:28px;border:2px solid white;border-radius:50%;background:#145563;text-align:center;line-height:28px;font-size:17px;box-shadow:0 1px 6px #002e4566}
@@ -27,7 +27,9 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 :is(#arrivals,#mtr-arrivals,#public-info) footer{font-size:12px;margin-top:10px}
 #nearby-station{width:auto;min-height:44px;height:auto;font-size:14px;padding:6px 10px}
 #rail-note{max-width:150px;font-size:12px;margin:0}
-#gps-status{top:calc(max(16px,env(safe-area-inset-top)) + 132px)}
+#gps-status{top:auto;bottom:calc(74px + env(safe-area-inset-bottom));z-index:2;pointer-events:none;box-sizing:border-box}
+#reset-view{font-size:25px}
+.maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100vw - 36px)}
 #mtr-picker{max-width:175px;font-size:14px}
 :is(#arrivals,#mtr-arrivals,#public-info) header{position:sticky;top:0;background:#fffef8;z-index:1}
 #layers{max-height:60vh;overflow:auto}
@@ -37,7 +39,7 @@ body{margin:0;background:#b5e1ed;font:15px system-ui;color:#143b43}#map{position
 #view-mode{font-size:15px}
 .selected-map-point{color:#143b43;background:#fffef8;border:2px solid #145563;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:bold;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #002e4550}
 aside.upper-controls,aside.lower-controls{background:none;box-shadow:none;padding:0;gap:9px;right:max(14px,env(safe-area-inset-right))}
-aside.lower-controls{top:auto;bottom:calc(54px + env(safe-area-inset-bottom))}
+aside.lower-controls{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}
 aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid #d3dfdf;box-shadow:0 2px 6px #002e4533;color:#273940}
 #view-mode{background:#08787b;color:white}
 #compass-needle{display:flex;align-items:center;flex-direction:column;font-size:15px;line-height:16px}
@@ -46,7 +48,7 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 #mtr-picker,#station-select{max-width:175px}
 </style><div id="map"></div>
 <nav><b>香港資訊地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
-<aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button></aside>
+<aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button><button id="reset-view" type="button" aria-label="重設至全香港" title="重設至全香港">↻</button></aside>
 <aside class="lower-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⦿</button></aside>
 <details id="layers"><summary>圖層</summary>
 <label><input type="checkbox" id="light-rail"> 輕鐵</label>
@@ -71,7 +73,7 @@ aside button{width:48px;height:48px;border-radius:50%;background:#fff;border:1px
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.9</div>
+<div id="version">v0.10</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -88,7 +90,7 @@ city:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a h
 layers:[{id:'sea',type:'background',paint:{'background-color':'#b5e1ed'}},{id:'land',type:'raster',source:'hk',paint:{'raster-saturation':0.18,'raster-brightness-max':0.97}},{id:'towers',type:'fill-extrusion',source:'city','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['step',h,'#edbc91',15,'#fae4c3',45,'#f9f4df',90,'#c3e0df',170,'#85b8cd'],'fill-extrusion-height':h,'fill-extrusion-base':['to-number',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}}]}})
 const place=document.querySelector('#place')
 function go(i){
-  if(i===0){map.fitBounds(overview,{padding:22,pitch:0,bearing:0,duration:650});return}
+  if(i===0){map.fitBounds(overview,{padding:22,pitch:0,bearing:0,duration:0});return}
   const [,lng,lat,zoom]=districts[i]
   map.flyTo({center:[lng,lat],zoom,duration:850})
 }
@@ -98,9 +100,20 @@ const gpsButton=document.querySelector('#gps')
 const gpsStatus=document.querySelector('#gps-status')
 const gpsBounds=new maplibregl.LngLatBounds(hkBounds)
 let gpsMarker
-function showGpsStatus(message){
+let gpsNoticeTimer
+let gpsAttempt = 0
+function showGpsStatus(message, dismissAfter = 4000){
+  clearTimeout(gpsNoticeTimer)
   gpsStatus.textContent=message
   gpsStatus.hidden=!message
+  if(message && dismissAfter) gpsNoticeTimer=setTimeout(()=>showGpsStatus(''),dismissAfter)
+}
+document.querySelector('#reset-view').onclick=()=>{
+  gpsAttempt++
+  gpsButton.disabled=false
+  showGpsStatus('')
+  place.selectedIndex=0
+  go(0)
 }
 gpsButton.onclick=()=>{
   if(!navigator.geolocation){
@@ -108,8 +121,10 @@ gpsButton.onclick=()=>{
     return
   }
   gpsButton.disabled=true
-  showGpsStatus('正在定位…')
+  const attempt=++gpsAttempt
+  showGpsStatus('正在定位…',0)
   navigator.geolocation.getCurrentPosition(({coords})=>{
+    if(attempt!==gpsAttempt)return
     gpsButton.disabled=false
     const point=[coords.longitude,coords.latitude]
     if(!gpsBounds.contains(point)){
@@ -130,6 +145,7 @@ gpsButton.onclick=()=>{
     map.flyTo({center:point,zoom:Math.max(map.getZoom(),16)})
     map.fire('hkmap:gps',{point,accuracy:coords.accuracy})
   },error=>{
+    if(attempt!==gpsAttempt)return
     gpsButton.disabled=false
     showGpsStatus(error.code===1?'請允許瀏覽器使用位置，再按定位。':'未能取得位置，請稍後再試。')
   },{enableHighAccuracy:true,timeout:12000,maximumAge:15000})
@@ -139,6 +155,11 @@ map.on('error',e=>{console.warn(e.error);msg.hidden=false;msg.textContent='部�
 map.on('idle',()=>{if(map.queryRenderedFeatures({layers:['land']}).length||map.isSourceLoaded('hk'))msg.hidden=true})
 map.once('load',()=>{
   msg.hidden=true
+  const attribution=document.querySelector('#map .maplibregl-ctrl-attrib')
+  if(attribution?.classList.contains('maplibregl-compact')){
+    attribution.open=false
+    attribution.classList.remove('maplibregl-compact-show')
+  }
   initLightRail(map)
   initMtr(map)
   initPublicLayers(map)
