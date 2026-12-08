@@ -81,8 +81,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <label><input type="checkbox" id="show-bus"> 巴士 <small id="bus-status"></small></label>
 <label><input type="checkbox" id="show-camera"> 交通鏡頭 <small id="camera-status"></small></label>
 <label><input type="checkbox" id="show-parking"> 停車場 <small id="parking-status"></small></label>
-<label><input type="checkbox" id="show-ae"> 急症室 <small id="ae-status"></small></label>
-<label><input type="checkbox" id="show-clinic"> 政府診所 <small id="clinic-status"></small></label>
+<label><input type="checkbox" id="show-health"> 急症室/政府診所 <small id="health-status"></small></label>
 <label><input type="checkbox" id="show-traffic"> 交通消息</label>
 <button type="button" id="traffic-open" hidden>查看交通消息</button>
 </details>
@@ -100,7 +99,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.12</div>
+<div id="version">v0.13</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -196,7 +195,7 @@ map.once('load',()=>{
 })
 }catch(e){msg.textContent='請檢查網絡及 WebGL 支援';console.error(e)}
 </script>
-<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.8"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.8"></script><script>
+<script src="./light-rail.js?v=0.8"></script><script src="./mtr.js?v=0.8"></script><script src="./public-layers.js?v=0.13"></script><script src="./map-readability.js?v=0.8"></script><script src="./rail-logo.js?v=0.13"></script><script>
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('PWA registration failed', error))
 }
