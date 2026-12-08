@@ -1,11 +1,11 @@
-function addRailStationLogo(map, stationLayer, source, isLightRail=false) {
+function addRailStationLogo(map, stationLayer, source) {
   const iconLayer=stationLayer+'-logo'
   const add=()=>{
     if (!map.getLayer(stationLayer)||map.getLayer(iconLayer)) return
     map.addLayer({id:iconLayer,type:'symbol',source,
-      filter:isLightRail?['==',['geometry-type'],'Point']:undefined,
+      filter:['==',['geometry-type'],'Point'],
       layout:{visibility:map.getLayoutProperty(stationLayer,'visibility')||'visible',
-        'icon-image':'hk-mtr-logo','icon-size':['interpolate',['linear'],['zoom'],9,0.47,15,0.82],
+        'icon-image':'hk-mtr-logo','icon-size':['interpolate',['linear'],['zoom'],9,0.62,15,0.92],
         'icon-allow-overlap':true,'icon-ignore-placement':true}})
   }
   if (map.hasImage('hk-mtr-logo')) {add();return}
