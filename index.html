@@ -74,6 +74,11 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 #layers summary::-webkit-details-marker{display:none}
 .layer-list{position:absolute;top:calc(100% + 6px);right:0;padding:8px 13px;background:#fffef8;border-radius:14px;box-shadow:0 4px 24px #002e4533;max-height:45vh;overflow:auto}
 
+#quick-transit:has(#show-bus:checked) .quick[for="show-bus"] span{background:#145563;color:white}
+#quick-transit:has(#light-rail:checked) .quick[for="light-rail"] span{background:#145563;color:white}
+#quick-transit:has(#mtr-toggle:checked) .quick[for="mtr-toggle"] span{background:#145563;color:white}
+.quick:focus-visible{outline:3px solid #2386bb;border-radius:22px}
+.layer-list{left:0;right:auto}
 </style><div id="map"></div>
 <nav><b>香港實時地圖</b><select aria-label="前往地區" id="place"><option>全香港</option><option>中西區</option><option>灣仔區</option><option>東區</option><option>南區</option><option>油尖旺區</option><option>深水埗區</option><option>九龍城區</option><option>黃大仙區</option><option>觀塘區</option><option>葵青區</option><option>荃灣區</option><option>屯門區</option><option>元朗區</option><option>北區</option><option>大埔區</option><option>沙田區</option><option>西貢區</option><option>離島區</option></select></nav>
 <form id="place-search" role="search">
@@ -83,13 +88,16 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 </form>
 <aside class="upper-controls"><button id="north" aria-label="指北"><span id="compass-needle" aria-hidden="true"><i></i><b>N</b><i></i></span></button><button id="view-mode" type="button" aria-label="切換至立體地圖">3D</button><button id="reset-view" type="button" aria-label="重設至全香港" title="重設至全香港">↻</button></aside>
 <aside class="lower-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="縮小">−</button><button id="gps" aria-label="定位我的位置" title="定位我的位置">⦿</button></aside>
-<div id="quick-transit" role="group" aria-label="地圖資訊"><label class="quick"><input type="checkbox" id="show-bus"><span>巴士</span></label>
-<label class="quick"><input type="checkbox" id="light-rail"><span>輕鐵</span></label>
-<label class="quick"><input type="checkbox" id="mtr-toggle"><span>港鐵</span></label><details id="layers"><summary>更多資訊</summary><div class="layer-list">
+<div id="quick-transit" role="group" aria-label="地圖資訊"><label class="quick" for="show-bus" tabindex="0"><span>巴士</span></label>
+<label class="quick" for="light-rail" tabindex="0"><span>輕鐵</span></label>
+<label class="quick" for="mtr-toggle" tabindex="0"><span>港鐵</span></label><details id="layers"><summary>更多資訊</summary><div class="layer-list">
+<label><input type="checkbox" id="light-rail"> 輕鐵</label>
 <select id="station-select" aria-label="選擇輕鐵車站" hidden></select>
 <button id="nearby-station" hidden></button>
 <p id="rail-note" role="status"></p>
+<label><input type="checkbox" id="mtr-toggle"> 港鐵</label>
 <select id="mtr-picker" aria-label="選擇港鐵車站" hidden></select>
+<label><input type="checkbox" id="show-bus"> 巴士 <small id="bus-status"></small></label>
 <label><input type="checkbox" id="show-camera"> 交通鏡頭 <small id="camera-status"></small></label>
 <label><input type="checkbox" id="show-meter"> 路邊咪錶 <small id="meter-status"></small></label>
 <label><input type="checkbox" id="show-ev"> 電動車充電站 <small id="ev-status"></small></label>
@@ -97,7 +105,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <label><input type="checkbox" id="show-health"> 急症室/政府診所 <small id="health-status"></small></label>
 <label><input type="checkbox" id="show-traffic"> 交通消息</label>
 <button type="button" id="traffic-open" hidden>查看交通消息</button>
-<small id="bus-status" role="status"></small></div></details></div>
+</div></details></div>
 <section id="traffic-info" aria-label="運輸署交通消息" hidden>
 <header><h2>交通消息</h2><button id="traffic-close" type="button" aria-label="關閉交通消息">×</button></header>
 <div id="traffic-body" aria-live="polite"></div>
@@ -112,7 +120,7 @@ nav{justify-content:space-between;padding-left:11px}nav b{font:bold clamp(15px,5
 <header><h2 id="public-title"></h2><button id="public-close" aria-label="關閉資料">×</button></header>
 <div id="public-body" aria-live="polite"></div><footer id="public-source"></footer>
 </section>
-<div id="version">v0.20</div>
+<div id="version">v0.21</div>
 <div id="gps-status" role="status" hidden></div>
 <div id="msg" role="status">載入香港地圖中…</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
@@ -132,6 +140,14 @@ function go(i){
   if(i===0){map.fitBounds(overview,{padding:22,pitch:0,bearing:0,duration:0});return}
   const [,lng,lat]=districts[i]
   map.flyTo({center:[lng,lat],zoom:14.6,pitch:58,bearing:0,duration:850})
+}
+for (const shortcut of document.querySelectorAll('.quick[for]')) {
+  shortcut.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      shortcut.control.click()
+    }
+  }
 }
 place.onchange=()=>go(place.selectedIndex)
 plus.onclick=()=>map.zoomIn();minus.onclick=()=>map.zoomOut();north.onclick=()=>map.resetNorth()
