@@ -20,7 +20,7 @@ input,form button{width:100%;margin-top:10px}input{border:1px solid #96b4b9;back
 <div id="map"></div>
 <header><b>香港實時地圖</b><select id="district" aria-label="選擇地區"></select><button id="home" aria-label="返回維港">↻</button><button id="change">密鑰</button></header>
 <div role="status" id="status" hidden></div>
-<footer>v0.22 F2 測試版 · <a href="./">正式版</a><br>資料來源及知識產權 © 香港特別行政區政府地政總署 <a href="https://3d.map.gov.hk/api?l=zh-HK" target="_blank" rel="noopener">Open3Dhk</a> 及有關機構</footer>
+<footer><span id="report" role="status"></span><br>v0.23 F2 測試版 · <a href="./">正式版</a><br>資料來源及知識產權 © 香港特別行政區政府地政總署 <a href="https://3d.map.gov.hk/api?l=zh-HK" target="_blank" rel="noopener">Open3Dhk</a> 及有關機構</footer>
 <dialog id="login" open>
 <form id="connect">
 <h2>維港 3D 實景</h2>
@@ -28,7 +28,9 @@ input,form button{width:100%;margin-top:10px}input{border:1px solid #96b4b9;back
 <label for="key">Open3Dhk API Key</label>
 <input id="key" type="password" autocomplete="off" required spellcheck="false" placeholder="貼上密鑰">
 <p id="notice" role="alert"></p>
-<button id="start" disabled>載入實景</button>
+<button id="start" disabled>載入全港實景</button>
+<button type="button" id="sample">中西區樣本測速 · 約 1.57 MB</button>
+<p>首次輸入密鑰下載中環附近四塊模型。再撳「測試選項」開啟同一樣本，可比較本機讀取速度。</p>
 <p><small>雙指縮放、旋轉或上下滑動調整傾角。</small></p>
 <a href="./">返回正式版</a>
 </form>
@@ -64,11 +66,90 @@ function move(index, duration=1.3) {
 selector.onchange = () => move(selector.selectedIndex)
 get('home').onclick = () => {selector.selectedIndex=0; move(0)}
 get('change').onclick = () => {if (!login.open) login.showModal()}
+
+const sample = {"tiles":[{"url":"https://data.map.gov.hk/api/3d-data/3dtiles/f2/11/Data/temp0/Tile_28_12_L3.b3dm","bytes":444400,"box":[-29653.008875844447,-18843.395366346766,14595.93847964366,93.237614352463,-207.68770281541148,555.8060721617132,-94.05376637589491,209.70177370004467,94.13684210094185,-548.0290605033732,-245.83066786343454,0.07361471756121112]},{"url":"https://data.map.gov.hk/api/3d-data/3dtiles/f2/11/Data/temp0/Tile_28_13_L3.b3dm","bytes":437548,"box":[-29447.055517184406,-19302.264982265286,15686.586784401099,93.23834973642467,-207.68933352630776,555.5108973354244,-82.47110264099057,183.8771397010028,82.58846104815858,-547.7546737196099,-245.70760470039852,0.07361363324296107]},{"url":"https://data.map.gov.hk/api/3d-data/3dtiles/f2/11/Data/temp0/Tile_29_12_L3.b3dm","bytes":459840,"box":[-30718.24127967259,-19400.661974237268,14566.222875389456,93.22483419757158,-207.6592410492128,555.7299417758442,-69.86861989698387,155.69396129141634,69.89866376301656,-547.9099339172992,-245.89176894462165,0.030796658714136074]},{"url":"https://data.map.gov.hk/api/3d-data/3dtiles/f2/11/Data/temp0/Tile_29_13_L3.b3dm","bytes":226134,"box":[-30542.754590217362,-19791.96484998831,15687.420849018372,-93.23634551544227,207.68488146468184,-555.4989802920715,81.14021341979002,-180.8113667646828,-81.21887860869306,-547.8080225161801,-245.84605580099003,0.030799527035280612]}],"transform":[1,0,0,0,0,1,0,0,0,0,1,0,-2387000,5407000,2388000,1],"box":[-30103.97802980038,-19303.863645853206,15147.67099165325,-186.40578533780678,415.22073719305763,-1110.8988090493895,98.88311656249171,-220.4092954727591,-98.97471691770834,-1095.4511215304833,-491.50355448357726,0.10438248870846496]}
+const sampleButton = get('sample')
+const report = get('report')
+const sampleCache = 'hkmap-f2-central-sample-v1'
+let objectURLs = []
+function releaseSampleURLs() {
+  for (const url of objectURLs) URL.revokeObjectURL(url)
+  objectURLs = []
+}
+sampleButton.onclick = async () => {
+  if (!widget || sampleButton.disabled) return
+  const token = get('key').value.trim()
+  sampleButton.disabled = get('start').disabled = true
+  const started = performance.now()
+  const urls = []
+  let downloaded = 0, local = 0
+  try {
+    const cache = await caches.open(sampleCache)
+    const children = []
+    for (const [index,tile] of sample.tiles.entries()) {
+      const id = new URL('./f2-sample-cache/v1/'+index, location.href).href
+      get('notice').textContent = '讀取中環樣本 '+(index+1)+' / '+sample.tiles.length
+      const saved = await cache.match(id)
+      let data
+      if (saved) {
+        data = await saved.arrayBuffer()
+        local += data.byteLength
+      } else {
+        if (!token) throw Error('請先輸入 F2 密鑰下載樣本。')
+        const remote = new URL(tile.url)
+        remote.searchParams.set('key',token)
+        const response = await fetch(remote,{cache:'no-store',signal:AbortSignal.timeout(60000)})
+        if (!response.ok) throw Error('模型下載失敗，請核對密鑰及網絡。')
+        data = await response.arrayBuffer()
+        if (new TextDecoder().decode(data.slice(0,4))!=='b3dm') throw Error('未取得有效模型，請核對密鑰。')
+        await cache.put(id,new Response(data))
+        downloaded += data.byteLength
+      }
+      const uri = URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+      urls.push(uri)
+      children.push({boundingVolume:{box:tile.box},geometricError:0,content:{uri}})
+    }
+    const seconds = () => ((performance.now()-started)/1000).toFixed(2)
+    const readTime = seconds()
+    const manifest = {asset:{version:'1.0',gltfUpAxis:'Y'},geometricError:10000,
+      root:{transform:sample.transform,boundingVolume:{box:sample.box},geometricError:10000,refine:'REPLACE',children}}
+    const uri = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/json'}))
+    urls.push(uri)
+    const next = await C.Cesium3DTileset.fromUrl(uri)
+    if (model) widget.scene.primitives.remove(model)
+    releaseSampleURLs()
+    objectURLs = urls
+    model = widget.scene.primitives.add(next)
+    const summary = '下載 '+(downloaded/1e6).toFixed(2)+' MB · 本機 '+(local/1e6).toFixed(2)+' MB · 讀取 '+readTime+' 秒'
+    report.textContent = summary+' · 正在繪製'
+    const off = next.tileVisible.addEventListener(()=>{
+      report.textContent = summary+' · 首幅模型 '+seconds()+' 秒'
+      off()
+    })
+    next.tileFailed.addEventListener(()=>message('樣本繪製失敗，請重新開啟測試。'))
+    widget.scene.camera.flyToBoundingSphere(next.boundingSphere,{duration:0,offset:new C.HeadingPitchRange(0,C.Math.toRadians(-38),next.boundingSphere.radius*2.4)})
+    widget.scene.requestRender()
+    selector.disabled=true
+    get('home').disabled=true
+    get('change').textContent='測試選項'
+    get('key').value=''
+    get('notice').textContent=''
+    message('')
+    login.close()
+  } catch (error) {
+    if (objectURLs!==urls) urls.forEach(url=>URL.revokeObjectURL(url))
+    get('notice').textContent=error.message.startsWith('請') || error.message.startsWith('模型') || error.message.startsWith('未取得') ? error.message : '樣本載入失敗，請檢查網絡及裝置儲存空間。'
+  } finally {
+    get('start').disabled=sampleButton.disabled=false
+  }
+}
+
 get('connect').onsubmit = async event => {
   event.preventDefault()
   const key = get('key').value.trim()
   if (!key || !widget) return
   get('start').disabled = true
+  sampleButton.disabled=true
   get('notice').textContent = '正在連接地政總署…'
   try {
     const resource = new C.Resource({
@@ -81,6 +162,10 @@ get('connect').onsubmit = async event => {
     })
     if (model) widget.scene.primitives.remove(model)
     model = widget.scene.primitives.add(next)
+    releaseSampleURLs()
+    report.textContent=''
+    selector.disabled=get('home').disabled=false
+    get('change').textContent='密鑰'
     message('正在載入實景模型…')
     next.tileFailed.addEventListener(()=>message('部分模型載入失敗，請檢查網絡或密鑰權限。'))
     next.allTilesLoaded.addEventListener(()=>message(''))
@@ -90,7 +175,7 @@ get('connect').onsubmit = async event => {
     move(selector.selectedIndex,0)
   } catch {
     get('notice').textContent='連接失敗，請核對密鑰、申請域名及網絡後重試。'
-  } finally {get('start').disabled=false}
+  } finally {get('start').disabled=sampleButton.disabled=false}
 }
 try {
   widget = new C.CesiumWidget('map',{
