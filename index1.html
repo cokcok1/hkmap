@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-HK">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>香港實時地圖 · F2 實景測試</title>
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#123c4b;color:#133744;font:16px system-ui}
+#map{position:fixed;inset:0}header,footer,#status{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:fit-content;max-width:calc(100% - 24px);background:#fffffff5;padding:8px;border-radius:18px;box-shadow:0 3px 16px #00273433}
+header{top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+b{padding:0 6px}button,select,input{font:inherit;border:0;border-radius:12px;background:#e5f1f0;color:inherit;padding:10px;min-height:44px}
+button,select{cursor:pointer;font-weight:650}select,form button{background:#116165;color:white}
+footer{bottom:calc(34px + env(safe-area-inset-bottom));font-size:11px;padding:7px 12px;border-radius:10px}
+a{color:#075e69}#status{top:28%;margin:auto;font-size:14px;padding:10px 16px}
+dialog{border:0;color:inherit;width:min(365px,92vw);border-radius:22px;padding:23px;box-shadow:0 10px 60px #00263355}
+dialog::backdrop{background:#092d3d88}h2{margin:0;font-size:21px}p{font-size:14px;line-height:1.6}
+input,form button{width:100%;margin-top:10px}input{border:1px solid #96b4b9;background:white}
+#notice{color:#9d341e}small{font-size:12px;color:#42636a}
+</style>
+<div id="map"></div>
+<header><b>香港實時地圖</b><select id="district" aria-label="選擇地區"></select><button id="home" aria-label="返回維港">↻</button><button id="change">密鑰</button></header>
+<div role="status" id="status" hidden></div>
+<footer>v0.22 F2 測試版 · <a href="./">正式版</a><br>資料來源及知識產權 © 香港特別行政區政府地政總署 <a href="https://3d.map.gov.hk/api?l=zh-HK" target="_blank" rel="noopener">Open3Dhk</a> 及有關機構</footer>
+<dialog id="login" open>
+<form id="connect">
+<h2>維港 3D 實景</h2>
+<p>輸入地政總署發出嘅 F2 密鑰，開啟三維地圖。密鑰只供今次連線使用，重新載入後要再輸入。</p>
+<label for="key">Open3Dhk API Key</label>
+<input id="key" type="password" autocomplete="off" required spellcheck="false" placeholder="貼上密鑰">
+<p id="notice" role="alert"></p>
+<button id="start" disabled>載入實景</button>
+<p><small>雙指縮放、旋轉或上下滑動調整傾角。</small></p>
+<a href="./">返回正式版</a>
+</form>
+</dialog>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
+<script>
+const districts=[["全香港"],["中西區",114.151,22.278],["灣仔區",114.178,22.27],["東區",114.221,22.279],["南區",114.164,22.245],["油尖旺區",114.17,22.312],["深水埗區",114.151,22.334],["九龍城區",114.184,22.321],["黃大仙區",114.197,22.345],["觀塘區",114.222,22.315],["葵青區",114.119,22.348],["荃灣區",114.096,22.373],["屯門區",113.977,22.394],["元朗區",114.024,22.447],["北區",114.144,22.506],["大埔區",114.185,22.445],["沙田區",114.197,22.391],["西貢區",114.283,22.35],["離島區",113.955,22.238]]
+districts.unshift(['維多利亞港',114.165,22.288])
+const get = id => document.getElementById(id)
+const selector = get('district')
+const login = get('login')
+const statusBox = get('status')
+const C = window.Cesium
+let widget, model
+for (const [name] of districts) selector.add(new Option(name))
+function message(value) {
+  statusBox.textContent = value
+  statusBox.hidden = !value
+}
+function move(index, duration=1.3) {
+  if (!widget) return
+  const camera = widget.scene.camera
+  camera.cancelFlight()
+  const [,lon,lat] = districts[index]
+  if (index===1) {
+    camera.flyTo({destination:C.Rectangle.fromDegrees(113.82,22.15,114.44,22.57),duration})
+    return
+  }
+  const center = C.Cartesian3.fromDegrees(lon,lat,60)
+  const offset = new C.HeadingPitchRange(index===0?Math.PI:0,C.Math.toRadians(-34),index===0?3600:2600)
+  camera.flyToBoundingSphere(new C.BoundingSphere(center,100),{offset,duration})
+}
+selector.onchange = () => move(selector.selectedIndex)
+get('home').onclick = () => {selector.selectedIndex=0; move(0)}
+get('change').onclick = () => {if (!login.open) login.showModal()}
+get('connect').onsubmit = async event => {
+  event.preventDefault()
+  const key = get('key').value.trim()
+  if (!key || !widget) return
+  get('start').disabled = true
+  get('notice').textContent = '正在連接地政總署…'
+  try {
+    const resource = new C.Resource({
+      url:'https://data.map.gov.hk/api/3d-data/3dtiles/f2/tileset.json',
+      queryParameters:{key}
+    })
+    const next = await C.Cesium3DTileset.fromUrl(resource,{
+      maximumScreenSpaceError:18,cacheBytes:128*1024*1024,
+      maximumCacheOverflowBytes:64*1024*1024,preloadWhenHidden:false
+    })
+    if (model) widget.scene.primitives.remove(model)
+    model = widget.scene.primitives.add(next)
+    message('正在載入實景模型…')
+    next.tileFailed.addEventListener(()=>message('部分模型載入失敗，請檢查網絡或密鑰權限。'))
+    next.allTilesLoaded.addEventListener(()=>message(''))
+    get('key').value=''
+    get('notice').textContent=''
+    login.close()
+    move(selector.selectedIndex,0)
+  } catch {
+    get('notice').textContent='連接失敗，請核對密鑰、申請域名及網絡後重試。'
+  } finally {get('start').disabled=false}
+}
+try {
+  widget = new C.CesiumWidget('map',{
+    baseLayer:false,baseLayerPicker:false,requestRenderMode:true,maximumRenderTimeChange:Infinity,
+    useBrowserRecommendedResolution:true,showRenderLoopErrors:false
+  })
+  widget.scene.globe.baseColor = C.Color.fromCssColorString('#a2cee2')
+  widget.scene.screenSpaceCameraController.enableCollisionDetection=true
+  widget.scene.renderError.addEventListener(()=>message('畫面載入中斷，請重新整理。'))
+  move(0,0)
+  get('start').disabled=false
+  login.close()
+  login.showModal()
+} catch {
+  get('notice').textContent='未能啟動 3D 畫面，請檢查網絡及 WebGL 支援。'
+}
+</script>
+</html>
