@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>香港實時地圖 · F2 實景測試</title>
-<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
+<link media="print" onload="this.media='all'" rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#123c4b;color:#133744;font:16px system-ui}
 #map{position:fixed;inset:0}header,footer,#status{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:fit-content;max-width:calc(100% - 24px);background:#fffffff5;padding:8px;border-radius:18px;box-shadow:0 3px 16px #00273433}
@@ -20,7 +20,7 @@ input,form button{width:100%;margin-top:10px}input{border:1px solid #96b4b9;back
 <div id="map"></div>
 <header><b>香港實時地圖</b><select id="district" aria-label="選擇地區"></select><button id="home" aria-label="返回維港">↻</button><button id="change">密鑰</button></header>
 <div role="status" id="status" hidden></div>
-<footer><span id="report" role="status"></span><br>v0.23 F2 測試版 · <a href="./">正式版</a><br>資料來源及知識產權 © 香港特別行政區政府地政總署 <a href="https://3d.map.gov.hk/api?l=zh-HK" target="_blank" rel="noopener">Open3Dhk</a> 及有關機構</footer>
+<footer><span id="report" role="status"></span><br>v0.24 F2 測試版 · <a href="./">正式版</a><br>資料來源及知識產權 © 香港特別行政區政府地政總署 <a href="https://3d.map.gov.hk/api?l=zh-HK" target="_blank" rel="noopener">Open3Dhk</a> 及有關機構</footer>
 <dialog id="login" open>
 <form id="connect">
 <h2>維港 3D 實景</h2>
@@ -28,14 +28,14 @@ input,form button{width:100%;margin-top:10px}input{border:1px solid #96b4b9;back
 <label for="key">Open3Dhk API Key</label>
 <input id="key" type="password" autocomplete="off" required spellcheck="false" placeholder="貼上密鑰">
 <p id="notice" role="alert"></p>
-<button id="start" disabled>載入全港實景</button>
+<button id="start">載入全港實景</button>
 <button type="button" id="sample">中西區樣本測速 · 約 1.57 MB</button>
 <p>首次輸入密鑰下載中環附近四塊模型。再撳「測試選項」開啟同一樣本，可比較本機讀取速度。</p>
 <p><small>雙指縮放、旋轉或上下滑動調整傾角。</small></p>
 <a href="./">返回正式版</a>
 </form>
 </dialog>
-<script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
+
 <script>
 const districts=[["全香港"],["中西區",114.151,22.278],["灣仔區",114.178,22.27],["東區",114.221,22.279],["南區",114.164,22.245],["油尖旺區",114.17,22.312],["深水埗區",114.151,22.334],["九龍城區",114.184,22.321],["黃大仙區",114.197,22.345],["觀塘區",114.222,22.315],["葵青區",114.119,22.348],["荃灣區",114.096,22.373],["屯門區",113.977,22.394],["元朗區",114.024,22.447],["北區",114.144,22.506],["大埔區",114.185,22.445],["沙田區",114.197,22.391],["西貢區",114.283,22.35],["離島區",113.955,22.238]]
 districts.unshift(['維多利亞港',114.165,22.288])
@@ -43,7 +43,8 @@ const get = id => document.getElementById(id)
 const selector = get('district')
 const login = get('login')
 const statusBox = get('status')
-const C = window.Cesium
+window.CESIUM_BASE_URL='https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/'
+let C
 let widget, model
 for (const [name] of districts) selector.add(new Option(name))
 function message(value) {
@@ -77,13 +78,14 @@ function releaseSampleURLs() {
   objectURLs = []
 }
 sampleButton.onclick = async () => {
-  if (!widget || sampleButton.disabled) return
+  if (sampleButton.disabled) return
   const token = get('key').value.trim()
   sampleButton.disabled = get('start').disabled = true
   const started = performance.now()
   const urls = []
   let downloaded = 0, local = 0
   try {
+    get('notice').textContent='正在檢查本機樣本…'
     const cache = await caches.open(sampleCache)
     const children = []
     for (const [index,tile] of sample.tiles.entries()) {
@@ -111,6 +113,8 @@ sampleButton.onclick = async () => {
     }
     const seconds = () => ((performance.now()-started)/1000).toFixed(2)
     const readTime = seconds()
+    get('notice').textContent = report.textContent = '圖磚已讀取，需時 '+readTime+' 秒。正在啟動 3D…'
+    await ensureViewer()
     const manifest = {asset:{version:'1.0',gltfUpAxis:'Y'},geometricError:10000,
       root:{transform:sample.transform,boundingVolume:{box:sample.box},geometricError:10000,refine:'REPLACE',children}}
     const uri = URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/json'}))
@@ -138,7 +142,7 @@ sampleButton.onclick = async () => {
     login.close()
   } catch (error) {
     if (objectURLs!==urls) urls.forEach(url=>URL.revokeObjectURL(url))
-    get('notice').textContent=error.message.startsWith('請') || error.message.startsWith('模型') || error.message.startsWith('未取得') ? error.message : '樣本載入失敗，請檢查網絡及裝置儲存空間。'
+    get('notice').textContent=/引擎|WebGL/.test(error.message) || error.message.startsWith('請') || error.message.startsWith('模型') || error.message.startsWith('未取得') ? error.message : '樣本載入失敗，請檢查網絡及裝置儲存空間。'
   } finally {
     get('start').disabled=sampleButton.disabled=false
   }
@@ -147,11 +151,12 @@ sampleButton.onclick = async () => {
 get('connect').onsubmit = async event => {
   event.preventDefault()
   const key = get('key').value.trim()
-  if (!key || !widget) return
+  if (!key) return
   get('start').disabled = true
   sampleButton.disabled=true
   get('notice').textContent = '正在連接地政總署…'
   try {
+    await ensureViewer()
     const resource = new C.Resource({
       url:'https://data.map.gov.hk/api/3d-data/3dtiles/f2/tileset.json',
       queryParameters:{key}
@@ -177,7 +182,23 @@ get('connect').onsubmit = async event => {
     get('notice').textContent='連接失敗，請核對密鑰、申請域名及網絡後重試。'
   } finally {get('start').disabled=sampleButton.disabled=false}
 }
-try {
+let engineLoad
+async function ensureViewer() {
+  if (widget) return
+  if (!window.Cesium) {
+    if (!engineLoad) engineLoad = new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src=window.CESIUM_BASE_URL+'Cesium.js'
+      const timer=setTimeout(()=>reject(Error('引擎下載逾時，請再試。')),30000)
+      script.onload=()=>{clearTimeout(timer);resolve()}
+      script.onerror=()=>{clearTimeout(timer);reject(Error('引擎下載失敗，請再試。'))}
+      document.head.append(script)
+    }).catch(error=>{engineLoad=null;throw error})
+    await engineLoad
+  }
+  C=window.Cesium
+  try {
+
   widget = new C.CesiumWidget('map',{
     baseLayer:false,baseLayerPicker:false,requestRenderMode:true,maximumRenderTimeChange:Infinity,
     useBrowserRecommendedResolution:true,showRenderLoopErrors:false
@@ -186,11 +207,10 @@ try {
   widget.scene.screenSpaceCameraController.enableCollisionDetection=true
   widget.scene.renderError.addEventListener(()=>message('畫面載入中斷，請重新整理。'))
   move(0,0)
-  get('start').disabled=false
-  login.close()
-  login.showModal()
-} catch {
-  get('notice').textContent='未能啟動 3D 畫面，請檢查網絡及 WebGL 支援。'
+
+  } catch {
+    widget=undefined
+    throw Error('未能啟動 WebGL 三維畫面，請用 Safari 重新開啟。')
+  }
 }
-</script>
-</html>
+</script></html>
